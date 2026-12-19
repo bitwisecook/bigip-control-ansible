@@ -53,6 +53,7 @@ PROVIDER = {
         "journal": {"type": "path", "required": True},
         "owner": {"type": "str"},
         "driver": {"type": "str"},
+        "audit": {"type": "str", "choices": ["on-recovery", "always"], "default": "on-recovery"},
     },
 }
 
@@ -235,7 +236,10 @@ def settle(adaptor: Any, tasks: Tasks, task: str, timeout: float) -> dict[str, A
     except InDoubtError as error:
         raise failure(error) from error
     tasks.put(task, None)
-    return {"run": run, "committed": outcome.committed}
+    earlier: dict[str, Any] = {"run": run, "committed": outcome.committed}
+    if outcome.audit is not None:
+        earlier["audit"] = outcome.audit
+    return earlier
 
 
 def converge(
@@ -305,7 +309,8 @@ def converge(
             raise failure(preview.blockers[0], **{**result, "changed": False})
         if check or not result["changed"]:
             return result
-        tx = device.transaction(request_id=request_id(task, preview.digest), owner=owner)
+        tx = device.transaction(request_id=request_id(task, preview.digest), owner=owner,
+                                audit=provider.get("audit") or "on-recovery")
         edits(tx)
         try:
             run = tx.submit(timeout=timeout)
@@ -317,6 +322,8 @@ def converge(
         tasks.put(task, None)
         result["run"] = outcome.run.id
         result["changed"] = outcome.committed
+        if outcome.audit is not None:
+            result["audit"] = outcome.audit
         after = device.load(keys=[key], timeout=timeout).get(key)
         if after is not None and after.presence == "present":
             result["object"] = fields_of(after)

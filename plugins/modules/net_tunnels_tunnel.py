@@ -134,6 +134,10 @@ object:
   description: The fields of the object on the device after the task, as the catalogue names them.
   returned: when the object is present
   type: dict
+audit:
+  description: The audit of the change, with the value before, the planned value and the value now of each field.
+  returned: when the provider sets audit to always, or after a recovery
+  type: dict
 """
 
 from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import KindModule

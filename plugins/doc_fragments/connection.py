@@ -54,6 +54,13 @@ options:
           - "The owner that the tasks change objects for, such as the name of an application. A change to an object that another owner claims fails, and so does a change by a task without an owner to an object with a claim."
           - "M(bitwisecook.bigip_control.adopt) records the claims."
         type: str
+      audit:
+        description:
+          - "When a change gets an audit: a read of the object after the commit that compares the value before, the planned value and the value now, for each field."
+          - "V(on-recovery) audits a change only after a recovery, such as a lost reply. V(always) also audits a change with no failure, and the task returns the audit."
+        type: str
+        choices: [on-recovery, always]
+        default: on-recovery
       driver:
         description:
           - "The import path of a C(bigip_control.transport.RestDriver) class, such as V(mypackage.drivers.Session), to use instead of the HTTPS client of the collection."

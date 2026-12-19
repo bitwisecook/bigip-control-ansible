@@ -124,6 +124,20 @@ class WriteTest(unittest.TestCase):
         self.assertFalse(second["changed"])
         self.assertEqual(device.commits, 1)
 
+    def test_audit_always_gives_the_audit_of_a_change_with_no_failure(self) -> None:
+        device = pool_fixture()
+        with tempfile.TemporaryDirectory() as journal:
+            plain = host.converge(params(journal, name=POOL, _bigip_task="p\nh\ta"), "ltm/pool",
+                                  {}, member_ratio(5), check=False, driver=device)
+            self.assertNotIn("audit", plain)
+            audited = params(journal, name=POOL, _bigip_task="p\nh\tb")
+            audited["provider"]["audit"] = "always"
+            result = host.converge(audited, "ltm/pool", {}, member_ratio(6), check=False,
+                                   driver=device)
+        self.assertEqual(result["audit"]["verdict"], "committed")
+        [ratio] = [f for f in result["audit"]["fields"] if f["path"].endswith("ratio")]
+        self.assertEqual(ratio["standing"], "after")
+
     def test_a_lost_reply_fails_with_the_run_and_the_next_task_sends_nothing_again(self) -> None:
         device = pool_fixture()
         task = "play\nlocalhost\nset the ratio"
@@ -139,7 +153,10 @@ class WriteTest(unittest.TestCase):
             # The next run of the same task, in a new adaptor.
             again = host.converge(params(journal, name=POOL, _bigip_task=task), "ltm/pool", {},
                                   member_ratio(5), check=False, driver=device)
-            self.assertEqual(again["earlier"], {"run": run, "committed": True})
+            earlier = again["earlier"]
+            self.assertEqual((earlier["run"], earlier["committed"]), (run, True))
+            # A recovery always gives an audit.
+            self.assertEqual(earlier["audit"]["verdict"], "committed")
             self.assertFalse(again["changed"])
             self.assertIsNone(host.Tasks(journal).get(task))
         self.assertEqual(device.commits, 1)
