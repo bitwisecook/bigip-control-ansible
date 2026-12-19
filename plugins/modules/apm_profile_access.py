@@ -6,17 +6,17 @@ from __future__ import annotations
 
 DOCUMENTATION = r"""
 module: apm_profile_access
-short_description: "apm/profile/access"
+short_description: apm/profile/access
 description:
-  - "apm/profile/access."
-  - "Manages one object of the kind C(apm/profile/access)."
-  - "The module manages only the options that the task gives. An option that the task does not give keeps its value on the device."
-  - "In check mode, the module gives the preview of the change and sends nothing."
-version_added: "0.1.0"
+- apm/profile/access.
+- Manages one object of the kind C(apm/profile/access).
+- The module manages only the options that the task gives. An option that the task does not give keeps its value on the device.
+- In check mode, the module gives the preview of the change and sends nothing.
+version_added: 0.1.0
 author:
-  - "bigip-control"
+- bigip-control
 extends_documentation_fragment:
-  - bitwisecook.bigip_control.connection
+- bitwisecook.bigip_control.connection
 attributes:
   check_mode:
     support: full
@@ -25,195 +25,197 @@ attributes:
 options:
   name:
     description:
-      - "The path of the object, such as V(/Common/web)."
+    - The path of the object, such as V(/Common/web).
     type: str
     required: true
   state:
     description:
-      - "V(present) makes the object have the options that the task gives. V(absent) deletes it."
+    - V(present) makes the object have the options that the task gives. V(absent) deletes it.
     type: str
-    choices: [present, absent]
+    choices:
+    - present
+    - absent
     default: present
   access_policy:
     description:
-      - "Access policy."
+    - Access policy.
     type: str
   inactivity_timeout:
     description:
-      - "Inactivity timeout."
-      - "If the task does not give it, the module does not change it. The device uses V(900) when nothing is set."
+    - Inactivity timeout.
+    - If the task does not give it, the module does not change it. The device uses V(900) when nothing is set.
     type: int
   access_policy_timeout:
     description:
-      - "Access policy timeout."
-      - "If the task does not give it, the module does not change it. The device uses V(300) when nothing is set."
+    - Access policy timeout.
+    - If the task does not give it, the module does not change it. The device uses V(300) when nothing is set.
     type: int
   max_session_timeout:
     description:
-      - "Maximum session timeout."
-      - "If the task does not give it, the module does not change it. The device uses V(604800) when nothing is set."
+    - Maximum session timeout.
+    - If the task does not give it, the module does not change it. The device uses V(604800) when nothing is set.
     type: int
   accept_languages:
     description:
-      - "accept-languages."
+    - accept-languages.
     type: str
   app_service:
     description:
-      - "app-service."
+    - app-service.
     type: str
   customization_group:
     description:
-      - "customization-group."
+    - customization-group.
     type: str
   default_language:
     description:
-      - "default-language."
+    - default-language.
     type: str
   defaults_from:
     description:
-      - "defaults-from."
+    - defaults-from.
     type: str
   domain_cookie:
     description:
-      - "domain-cookie."
+    - domain-cookie.
     type: str
   domain_mode:
     description:
-      - "domain-mode."
-      - "If the task does not give it, the module does not change it. The device uses V(single-domain) when nothing is set."
+    - domain-mode.
+    - If the task does not give it, the module does not change it. The device uses V(single-domain) when nothing is set.
     type: str
   eps_group:
     description:
-      - "eps-group."
+    - eps-group.
     type: str
   errormap_group:
     description:
-      - "errormap-group."
+    - errormap-group.
     type: str
   exchange_profile:
     description:
-      - "exchange-profile."
+    - exchange-profile.
     type: str
   framework_installation_group:
     description:
-      - "framework-installation-group."
+    - framework-installation-group.
     type: str
   general_ui_group:
     description:
-      - "general-ui-group."
+    - general-ui-group.
     type: str
   generation_action:
     description:
-      - "generation-action."
-      - "If the task does not give it, the module does not change it. The device uses V(noop) when nothing is set."
+    - generation-action.
+    - If the task does not give it, the module does not change it. The device uses V(noop) when nothing is set.
     type: str
   httponly_cookie:
     description:
-      - "httponly-cookie."
-      - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+    - httponly-cookie.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
     type: str
   logout_uri_include:
     description:
-      - "logout-uri-include."
+    - logout-uri-include.
     type: str
   logout_uri_timeout:
     description:
-      - "logout-uri-timeout."
-      - "If the task does not give it, the module does not change it. The device uses V(5) when nothing is set."
+    - logout-uri-timeout.
+    - If the task does not give it, the module does not change it. The device uses V(5) when nothing is set.
     type: int
   max_concurrent_sessions:
     description:
-      - "max-concurrent-sessions."
-      - "If the task does not give it, the module does not change it. The device uses V(0) when nothing is set."
+    - max-concurrent-sessions.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: int
   max_concurrent_users:
     description:
-      - "max-concurrent-users."
-      - "If the task does not give it, the module does not change it. The device uses V(0) when nothing is set."
+    - max-concurrent-users.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: int
   max_failure_delay:
     description:
-      - "max-failure-delay."
-      - "If the task does not give it, the module does not change it. The device uses V(5) when nothing is set."
+    - max-failure-delay.
+    - If the task does not give it, the module does not change it. The device uses V(5) when nothing is set.
     type: int
   max_in_progress_sessions:
     description:
-      - "max-in-progress-sessions."
-      - "If the task does not give it, the module does not change it. The device uses V(128) when nothing is set."
+    - max-in-progress-sessions.
+    - If the task does not give it, the module does not change it. The device uses V(128) when nothing is set.
     type: int
   min_failure_delay:
     description:
-      - "min-failure-delay."
-      - "If the task does not give it, the module does not change it. The device uses V(2) when nothing is set."
+    - min-failure-delay.
+    - If the task does not give it, the module does not change it. The device uses V(2) when nothing is set.
     type: int
   modified_since_last_policy_sync:
     description:
-      - "modified-since-last-policy-sync."
-      - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+    - modified-since-last-policy-sync.
+    - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
     type: str
   ntlm_auth_name:
     description:
-      - "ntlm-auth-name."
+    - ntlm-auth-name.
     type: str
   oauth_profile:
     description:
-      - "oauth-profile."
+    - oauth-profile.
     type: str
   tm_partition:
     description:
-      - "tm-partition."
-      - "If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set."
+    - tm-partition.
+    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
     type: str
   persistent_cookie:
     description:
-      - "persistent-cookie."
-      - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+    - persistent-cookie.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
     type: str
   primary_auth_service:
     description:
-      - "primary-auth-service."
+    - primary-auth-service.
     type: str
   restrict_to_single_client_ip:
     description:
-      - "restrict-to-single-client-ip."
-      - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+    - restrict-to-single-client-ip.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
     type: str
   scope:
     description:
-      - "scope."
-      - "If the task does not give it, the module does not change it. The device uses V(profile) when nothing is set."
+    - scope.
+    - If the task does not give it, the module does not change it. The device uses V(profile) when nothing is set.
     type: str
   secure_cookie:
     description:
-      - "secure-cookie."
-      - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+    - secure-cookie.
+    - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
     type: str
   sso_name:
     description:
-      - "sso-name."
+    - sso-name.
     type: str
   type:
     description:
-      - "type."
-      - "If the task does not give it, the module does not change it. The device uses V(all) when nothing is set."
+    - type.
+    - If the task does not give it, the module does not change it. The device uses V(all) when nothing is set.
     type: str
   use_http_503_on_error:
     description:
-      - "use-http-503-on-error."
-      - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+    - use-http-503-on-error.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
     type: str
   user_identity_method:
     description:
-      - "user-identity-method."
-      - "If the task does not give it, the module does not change it. The device uses V(http) when nothing is set."
+    - user-identity-method.
+    - If the task does not give it, the module does not change it. The device uses V(http) when nothing is set.
     type: str
   domain_groups:
     description:
-      - "domain-groups."
+    - domain-groups.
     type: str
   log_settings:
     description:
-      - "log-settings."
+    - log-settings.
     type: list
     elements: str
 """
@@ -244,7 +246,9 @@ audit:
   type: dict
 """
 
-from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import KindModule
+from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import (
+    KindModule,
+)
 
 KIND = "apm/profile/access"
 VERSION = 1
@@ -252,43 +256,122 @@ VERSION = 1
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
     "access_policy": {"field": "access-policy", "type": "str"},
-    "inactivity_timeout": {"field": "inactivity-timeout", "type": "int", "device_default": "900"},
-    "access_policy_timeout": {"field": "access-policy-timeout", "type": "int", "device_default": "300"},
-    "max_session_timeout": {"field": "max-session-timeout", "type": "int", "device_default": "604800"},
+    "inactivity_timeout": {
+        "field": "inactivity-timeout",
+        "type": "int",
+        "device_default": "900",
+    },
+    "access_policy_timeout": {
+        "field": "access-policy-timeout",
+        "type": "int",
+        "device_default": "300",
+    },
+    "max_session_timeout": {
+        "field": "max-session-timeout",
+        "type": "int",
+        "device_default": "604800",
+    },
     "accept_languages": {"field": "accept-languages", "type": "str"},
     "app_service": {"field": "app-service", "type": "str"},
     "customization_group": {"field": "customization-group", "type": "str"},
     "default_language": {"field": "default-language", "type": "str"},
     "defaults_from": {"field": "defaults-from", "type": "str"},
     "domain_cookie": {"field": "domain-cookie", "type": "str"},
-    "domain_mode": {"field": "domain-mode", "type": "str", "device_default": "single-domain"},
+    "domain_mode": {
+        "field": "domain-mode",
+        "type": "str",
+        "device_default": "single-domain",
+    },
     "eps_group": {"field": "eps-group", "type": "str"},
     "errormap_group": {"field": "errormap-group", "type": "str"},
     "exchange_profile": {"field": "exchange-profile", "type": "str"},
-    "framework_installation_group": {"field": "framework-installation-group", "type": "str"},
+    "framework_installation_group": {
+        "field": "framework-installation-group",
+        "type": "str",
+    },
     "general_ui_group": {"field": "general-ui-group", "type": "str"},
-    "generation_action": {"field": "generation-action", "type": "str", "device_default": "noop"},
-    "httponly_cookie": {"field": "httponly-cookie", "type": "str", "device_default": "false"},
+    "generation_action": {
+        "field": "generation-action",
+        "type": "str",
+        "device_default": "noop",
+    },
+    "httponly_cookie": {
+        "field": "httponly-cookie",
+        "type": "str",
+        "device_default": "false",
+    },
     "logout_uri_include": {"field": "logout-uri-include", "type": "str"},
-    "logout_uri_timeout": {"field": "logout-uri-timeout", "type": "int", "device_default": "5"},
-    "max_concurrent_sessions": {"field": "max-concurrent-sessions", "type": "int", "device_default": "0"},
-    "max_concurrent_users": {"field": "max-concurrent-users", "type": "int", "device_default": "0"},
-    "max_failure_delay": {"field": "max-failure-delay", "type": "int", "device_default": "5"},
-    "max_in_progress_sessions": {"field": "max-in-progress-sessions", "type": "int", "device_default": "128"},
-    "min_failure_delay": {"field": "min-failure-delay", "type": "int", "device_default": "2"},
-    "modified_since_last_policy_sync": {"field": "modified-since-last-policy-sync", "type": "str", "device_default": "true"},
+    "logout_uri_timeout": {
+        "field": "logout-uri-timeout",
+        "type": "int",
+        "device_default": "5",
+    },
+    "max_concurrent_sessions": {
+        "field": "max-concurrent-sessions",
+        "type": "int",
+        "device_default": "0",
+    },
+    "max_concurrent_users": {
+        "field": "max-concurrent-users",
+        "type": "int",
+        "device_default": "0",
+    },
+    "max_failure_delay": {
+        "field": "max-failure-delay",
+        "type": "int",
+        "device_default": "5",
+    },
+    "max_in_progress_sessions": {
+        "field": "max-in-progress-sessions",
+        "type": "int",
+        "device_default": "128",
+    },
+    "min_failure_delay": {
+        "field": "min-failure-delay",
+        "type": "int",
+        "device_default": "2",
+    },
+    "modified_since_last_policy_sync": {
+        "field": "modified-since-last-policy-sync",
+        "type": "str",
+        "device_default": "true",
+    },
     "ntlm_auth_name": {"field": "ntlm-auth-name", "type": "str"},
     "oauth_profile": {"field": "oauth-profile", "type": "str"},
-    "tm_partition": {"field": "tm-partition", "type": "str", "device_default": "Common"},
-    "persistent_cookie": {"field": "persistent-cookie", "type": "str", "device_default": "false"},
+    "tm_partition": {
+        "field": "tm-partition",
+        "type": "str",
+        "device_default": "Common",
+    },
+    "persistent_cookie": {
+        "field": "persistent-cookie",
+        "type": "str",
+        "device_default": "false",
+    },
     "primary_auth_service": {"field": "primary-auth-service", "type": "str"},
-    "restrict_to_single_client_ip": {"field": "restrict-to-single-client-ip", "type": "str", "device_default": "false"},
+    "restrict_to_single_client_ip": {
+        "field": "restrict-to-single-client-ip",
+        "type": "str",
+        "device_default": "false",
+    },
     "scope": {"field": "scope", "type": "str", "device_default": "profile"},
-    "secure_cookie": {"field": "secure-cookie", "type": "str", "device_default": "true"},
+    "secure_cookie": {
+        "field": "secure-cookie",
+        "type": "str",
+        "device_default": "true",
+    },
     "sso_name": {"field": "sso-name", "type": "str"},
     "type": {"field": "type", "type": "str", "device_default": "all"},
-    "use_http_503_on_error": {"field": "use-http-503-on-error", "type": "str", "device_default": "false"},
-    "user_identity_method": {"field": "user-identity-method", "type": "str", "device_default": "http"},
+    "use_http_503_on_error": {
+        "field": "use-http-503-on-error",
+        "type": "str",
+        "device_default": "false",
+    },
+    "user_identity_method": {
+        "field": "user-identity-method",
+        "type": "str",
+        "device_default": "http",
+    },
     "domain_groups": {"field": "domain-groups", "type": "str"},
     "log_settings": {"field": "log-settings", "type": "list", "elements": "str"},
 }

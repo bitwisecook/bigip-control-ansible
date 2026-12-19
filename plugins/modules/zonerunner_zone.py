@@ -6,17 +6,17 @@ from __future__ import annotations
 
 DOCUMENTATION = r"""
 module: zonerunner_zone
-short_description: "ZoneRunner zone"
+short_description: ZoneRunner zone
 description:
-  - "ZoneRunner zone."
-  - "Manages one object of the kind C(zonerunner/zone)."
-  - "The module manages only the options that the task gives. An option that the task does not give keeps its value on the device."
-  - "In check mode, the module gives the preview of the change and sends nothing."
-version_added: "0.1.0"
+- ZoneRunner zone.
+- Manages one object of the kind C(zonerunner/zone).
+- The module manages only the options that the task gives. An option that the task does not give keeps its value on the device.
+- In check mode, the module gives the preview of the change and sends nothing.
+version_added: 0.1.0
 author:
-  - "bigip-control"
+- bigip-control
 extends_documentation_fragment:
-  - bitwisecook.bigip_control.connection
+- bitwisecook.bigip_control.connection
 attributes:
   check_mode:
     support: full
@@ -25,34 +25,36 @@ attributes:
 options:
   name:
     description:
-      - "The path of the object, such as V(/Common/web)."
+    - The path of the object, such as V(/Common/web).
     type: str
     required: true
   state:
     description:
-      - "V(present) makes the object have the options that the task gives. V(absent) deletes it."
+    - V(present) makes the object have the options that the task gives. V(absent) deletes it.
     type: str
-    choices: [present, absent]
+    choices:
+    - present
+    - absent
     default: present
   type:
     description:
-      - "Zone type."
-      - "If the task does not give it, the module does not change it. The device uses V(master) when nothing is set."
-      - "Only a replacement of the object changes it."
+    - Zone type.
+    - If the task does not give it, the module does not change it. The device uses V(master) when nothing is set.
+    - Only a replacement of the object changes it.
     type: str
   allow_update:
     description:
-      - "Clients that can send a dynamic update."
+    - Clients that can send a dynamic update.
     type: str
   soa:
     description:
-      - "SOA record without its serial: server, mailbox, refresh, retry, expiry and minimum."
-      - "Only a replacement of the object changes it."
+    - 'SOA record without its serial: server, mailbox, refresh, retry, expiry and minimum.'
+    - Only a replacement of the object changes it.
     type: str
   name_servers:
     description:
-      - "Name servers of the zone apex, with a space between them."
-      - "Only a replacement of the object changes it."
+    - Name servers of the zone apex, with a space between them.
+    - Only a replacement of the object changes it.
     type: str
 """
 
@@ -82,14 +84,21 @@ audit:
   type: dict
 """
 
-from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import KindModule
+from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import (
+    KindModule,
+)
 
 KIND = "zonerunner/zone"
 VERSION = 1
 
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
-    "type": {"field": "type", "type": "str", "device_default": "master", "replace_only": True},
+    "type": {
+        "field": "type",
+        "type": "str",
+        "device_default": "master",
+        "replace_only": True,
+    },
     "allow_update": {"field": "allow-update", "type": "str"},
     "soa": {"field": "soa", "type": "str", "replace_only": True},
     "name_servers": {"field": "name-servers", "type": "str", "replace_only": True},

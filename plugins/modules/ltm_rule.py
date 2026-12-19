@@ -6,17 +6,17 @@ from __future__ import annotations
 
 DOCUMENTATION = r"""
 module: ltm_rule
-short_description: "iRule"
+short_description: iRule
 description:
-  - "iRule."
-  - "Manages one object of the kind C(ltm/rule)."
-  - "The module manages only the options that the task gives. An option that the task does not give keeps its value on the device."
-  - "In check mode, the module gives the preview of the change and sends nothing."
-version_added: "0.1.0"
+- iRule.
+- Manages one object of the kind C(ltm/rule).
+- The module manages only the options that the task gives. An option that the task does not give keeps its value on the device.
+- In check mode, the module gives the preview of the change and sends nothing.
+version_added: 0.1.0
 author:
-  - "bigip-control"
+- bigip-control
 extends_documentation_fragment:
-  - bitwisecook.bigip_control.connection
+- bitwisecook.bigip_control.connection
 attributes:
   check_mode:
     support: full
@@ -25,67 +25,69 @@ attributes:
 options:
   name:
     description:
-      - "The path of the object, such as V(/Common/web)."
+    - The path of the object, such as V(/Common/web).
     type: str
     required: true
   state:
     description:
-      - "V(present) makes the object have the options that the task gives. V(absent) deletes it."
+    - V(present) makes the object have the options that the task gives. V(absent) deletes it.
     type: str
-    choices: [present, absent]
+    choices:
+    - present
+    - absent
     default: present
   definition:
     description:
-      - "Definition."
+    - Definition.
     type: str
   action:
     description:
-      - "action."
-      - "If the task does not give it, the module does not change it. The device uses V(none) when nothing is set."
+    - action.
+    - If the task does not give it, the module does not change it. The device uses V(none) when nothing is set.
     type: str
   app_service:
     description:
-      - "app-service."
+    - app-service.
     type: str
   definition_checksum:
     description:
-      - "definition-checksum."
+    - definition-checksum.
     type: str
   definition_signature:
     description:
-      - "definition-signature."
+    - definition-signature.
     type: str
   hidden:
     description:
-      - "hidden."
+    - hidden.
     type: bool
   ignore_verification:
     description:
-      - "ignore-verification."
+    - ignore-verification.
     type: str
   nodelete:
     description:
-      - "nodelete."
+    - nodelete.
     type: bool
   nowrite:
     description:
-      - "nowrite."
+    - nowrite.
     type: bool
   tm_partition:
     description:
-      - "tm-partition."
+    - tm-partition.
     type: str
   plugin:
     description:
-      - "plugin."
+    - plugin.
     type: str
   public_cert:
     description:
-      - "public-cert."
+    - public-cert.
     type: str
   signing_key:
     description:
-      - "signing-key."
+    - signing-key.
     type: str
 """
 
@@ -115,7 +117,9 @@ audit:
   type: dict
 """
 
-from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import KindModule
+from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import (
+    KindModule,
+)
 
 KIND = "ltm/rule"
 VERSION = 1

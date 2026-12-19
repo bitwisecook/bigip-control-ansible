@@ -6,17 +6,17 @@ from __future__ import annotations
 
 DOCUMENTATION = r"""
 module: asm_policy
-short_description: "WAF policy"
+short_description: WAF policy
 description:
-  - "WAF policy."
-  - "Manages one object of the kind C(asm/policy)."
-  - "The module manages only the options that the task gives. An option that the task does not give keeps its value on the device."
-  - "In check mode, the module gives the preview of the change and sends nothing."
-version_added: "0.1.0"
+- WAF policy.
+- Manages one object of the kind C(asm/policy).
+- The module manages only the options that the task gives. An option that the task does not give keeps its value on the device.
+- In check mode, the module gives the preview of the change and sends nothing.
+version_added: 0.1.0
 author:
-  - "bigip-control"
+- bigip-control
 extends_documentation_fragment:
-  - bitwisecook.bigip_control.connection
+- bitwisecook.bigip_control.connection
 attributes:
   check_mode:
     support: full
@@ -25,410 +25,412 @@ attributes:
 options:
   name:
     description:
-      - "The path of the object, such as V(/Common/web)."
+    - The path of the object, such as V(/Common/web).
     type: str
     required: true
   state:
     description:
-      - "V(present) makes the object have the options that the task gives. V(absent) deletes it."
+    - V(present) makes the object have the options that the task gives. V(absent) deletes it.
     type: str
-    choices: [present, absent]
+    choices:
+    - present
+    - absent
     default: present
   description:
     description:
-      - "Description."
+    - Description.
     type: str
   enforcement_mode:
     description:
-      - "Enforcement mode."
+    - Enforcement mode.
     type: str
   application_language:
     description:
-      - "Application language."
-      - "Only a replacement of the object changes it."
+    - Application language.
+    - Only a replacement of the object changes it.
     type: str
   case_insensitive:
     description:
-      - "Case-insensitive."
-      - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
-      - "Only a replacement of the object changes it."
+    - Case-insensitive.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+    - Only a replacement of the object changes it.
     type: bool
   protocol_independent:
     description:
-      - "Differentiate between HTTP/WS and HTTPS/WSS URLs."
-      - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+    - Differentiate between HTTP/WS and HTTPS/WSS URLs.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
     type: bool
   enable_passive_mode:
     description:
-      - "Passive mode."
-      - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+    - Passive mode.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
     type: bool
   type:
     description:
-      - "Policy type."
-      - "If the task does not give it, the module does not change it. The device uses V(security) when nothing is set."
-      - "Only a replacement of the object changes it."
+    - Policy type.
+    - If the task does not give it, the module does not change it. The device uses V(security) when nothing is set.
+    - Only a replacement of the object changes it.
     type: str
   urls:
     description:
-      - "URLs."
+    - URLs.
     type: list
     elements: dict
     suboptions:
       name:
         description:
-          - "The name of the part."
+        - The name of the part.
         type: str
         required: true
       protocol:
         description:
-          - "Protocol."
-          - "Only a replacement of the object changes it."
+        - Protocol.
+        - Only a replacement of the object changes it.
         type: str
       name_value:
         description:
-          - "URL."
-          - "Only a replacement of the object changes it."
+        - URL.
+        - Only a replacement of the object changes it.
         type: str
       type:
         description:
-          - "Type."
-          - "If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set."
-          - "Only a replacement of the object changes it."
+        - Type.
+        - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
+        - Only a replacement of the object changes it.
         type: str
       method:
         description:
-          - "Method."
-          - "If the task does not give it, the module does not change it. The device uses V(*) when nothing is set."
+        - Method.
+        - If the task does not give it, the module does not change it. The device uses V(*) when nothing is set.
         type: str
       description:
         description:
-          - "Description."
+        - Description.
         type: str
       is_allowed:
         description:
-          - "Allowed."
-          - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+        - Allowed.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
       perform_staging:
         description:
-          - "Staging."
+        - Staging.
         type: bool
       attack_signatures_check:
         description:
-          - "Check attack signatures."
-          - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+        - Check attack signatures.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
       clickjacking_protection:
         description:
-          - "Clickjacking protection."
-          - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+        - Clickjacking protection.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
   parameters:
     description:
-      - "Parameters."
+    - Parameters.
     type: list
     elements: dict
     suboptions:
       name:
         description:
-          - "The name of the part."
+        - The name of the part.
         type: str
         required: true
       name_value:
         description:
-          - "Parameter name."
-          - "Only a replacement of the object changes it."
+        - Parameter name.
+        - Only a replacement of the object changes it.
         type: str
       type:
         description:
-          - "Type."
-          - "If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set."
-          - "Only a replacement of the object changes it."
+        - Type.
+        - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
+        - Only a replacement of the object changes it.
         type: str
       level:
         description:
-          - "Parameter level."
-          - "If the task does not give it, the module does not change it. The device uses V(global) when nothing is set."
-          - "Only a replacement of the object changes it."
+        - Parameter level.
+        - If the task does not give it, the module does not change it. The device uses V(global) when nothing is set.
+        - Only a replacement of the object changes it.
         type: str
       value_type:
         description:
-          - "Parameter value type."
+        - Parameter value type.
         type: str
       parameter_location:
         description:
-          - "Parameter location."
-          - "If the task does not give it, the module does not change it. The device uses V(any) when nothing is set."
+        - Parameter location.
+        - If the task does not give it, the module does not change it. The device uses V(any) when nothing is set.
         type: str
       perform_staging:
         description:
-          - "Staging."
+        - Staging.
         type: bool
       sensitive_parameter:
         description:
-          - "Sensitive parameter."
-          - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+        - Sensitive parameter.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
       allow_empty_value:
         description:
-          - "Allow empty value."
-          - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+        - Allow empty value.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
       allow_repeated_parameter_name:
         description:
-          - "Allow repeated occurrences."
-          - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+        - Allow repeated occurrences.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
       attack_signatures_check:
         description:
-          - "Check attack signatures."
-          - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+        - Check attack signatures.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
       check_max_value_length:
         description:
-          - "Check maximum length."
-          - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+        - Check maximum length.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
       check_metachars:
         description:
-          - "Check characters on this parameter name."
-          - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+        - Check characters on this parameter name.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
   headers:
     description:
-      - "Headers."
+    - Headers.
     type: list
     elements: dict
     suboptions:
       name:
         description:
-          - "The name of the part."
+        - The name of the part.
         type: str
         required: true
       name_value:
         description:
-          - "Header name."
-          - "Only a replacement of the object changes it."
+        - Header name.
+        - Only a replacement of the object changes it.
         type: str
       type:
         description:
-          - "Type."
-          - "If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set."
-          - "Only a replacement of the object changes it."
+        - Type.
+        - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
+        - Only a replacement of the object changes it.
         type: str
       mandatory:
         description:
-          - "Mandatory."
-          - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+        - Mandatory.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
       check_signatures:
         description:
-          - "Check signatures."
-          - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+        - Check signatures.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
       allow_repeated_occurrences:
         description:
-          - "Allow repeated occurrences."
+        - Allow repeated occurrences.
         type: bool
       mask_value_in_logs:
         description:
-          - "Mask value in logs."
-          - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+        - Mask value in logs.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
   cookies:
     description:
-      - "Cookies."
+    - Cookies.
     type: list
     elements: dict
     suboptions:
       name:
         description:
-          - "The name of the part."
+        - The name of the part.
         type: str
         required: true
       name_value:
         description:
-          - "Cookie name."
-          - "Only a replacement of the object changes it."
+        - Cookie name.
+        - Only a replacement of the object changes it.
         type: str
       type:
         description:
-          - "Type."
-          - "If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set."
-          - "Only a replacement of the object changes it."
+        - Type.
+        - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
+        - Only a replacement of the object changes it.
         type: str
       enforcement_type:
         description:
-          - "Enforcement type."
-          - "If the task does not give it, the module does not change it. The device uses V(allow) when nothing is set."
+        - Enforcement type.
+        - If the task does not give it, the module does not change it. The device uses V(allow) when nothing is set.
         type: str
       perform_staging:
         description:
-          - "Staging."
+        - Staging.
         type: bool
       attack_signatures_check:
         description:
-          - "Check attack signatures."
-          - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+        - Check attack signatures.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
       insert_same_site_attribute:
         description:
-          - "Insert SameSite attribute."
+        - Insert SameSite attribute.
         type: str
       secured_over_https_connection:
         description:
-          - "Secure."
+        - Secure.
         type: bool
       accessible_only_through_the_http_protocol:
         description:
-          - "HttpOnly."
-          - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+        - HttpOnly.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
   filetypes:
     description:
-      - "File types."
+    - File types.
     type: list
     elements: dict
     suboptions:
       name:
         description:
-          - "The name of the part."
+        - The name of the part.
         type: str
         required: true
       name_value:
         description:
-          - "File type."
-          - "Only a replacement of the object changes it."
+        - File type.
+        - Only a replacement of the object changes it.
         type: str
       type:
         description:
-          - "Type."
-          - "If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set."
-          - "Only a replacement of the object changes it."
+        - Type.
+        - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
+        - Only a replacement of the object changes it.
         type: str
       allowed:
         description:
-          - "Allowed."
-          - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+        - Allowed.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
       perform_staging:
         description:
-          - "Staging."
+        - Staging.
         type: bool
       check_url_length:
         description:
-          - "Check URL length."
-          - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+        - Check URL length.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
       url_length:
         description:
-          - "URL length."
+        - URL length.
         type: int
       check_request_length:
         description:
-          - "Check request length."
-          - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+        - Check request length.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
       request_length:
         description:
-          - "Request length."
+        - Request length.
         type: int
       check_query_string_length:
         description:
-          - "Check query string length."
-          - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+        - Check query string length.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
       query_string_length:
         description:
-          - "Query string length."
+        - Query string length.
         type: int
       check_post_data_length:
         description:
-          - "Check POST data length."
-          - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+        - Check POST data length.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
       post_data_length:
         description:
-          - "POST data length."
+        - POST data length.
         type: int
       response_check:
         description:
-          - "Apply response signatures."
-          - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+        - Apply response signatures.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
   methods:
     description:
-      - "Methods."
+    - Methods.
     type: list
     elements: dict
     suboptions:
       name:
         description:
-          - "The name of the part."
+        - The name of the part.
         type: str
         required: true
       name_value:
         description:
-          - "Method."
-          - "Only a replacement of the object changes it."
+        - Method.
+        - Only a replacement of the object changes it.
         type: str
       act_as_method:
         description:
-          - "Act as method."
-          - "If the task does not give it, the module does not change it. The device uses V(GET) when nothing is set."
+        - Act as method.
+        - If the task does not give it, the module does not change it. The device uses V(GET) when nothing is set.
         type: str
   signature_sets:
     description:
-      - "Signature sets."
+    - Signature sets.
     type: list
     elements: dict
     suboptions:
       name:
         description:
-          - "The name of the part."
+        - The name of the part.
         type: str
         required: true
       signature_set:
         description:
-          - "Signature set."
-          - "Only a replacement of the object changes it."
+        - Signature set.
+        - Only a replacement of the object changes it.
         type: str
       alarm:
         description:
-          - "Alarm."
-          - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+        - Alarm.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
       block:
         description:
-          - "Block."
-          - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+        - Block.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
       learn:
         description:
-          - "Learn."
-          - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+        - Learn.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
   host_names:
     description:
-      - "Host names."
+    - Host names.
     type: list
     elements: dict
     suboptions:
       name:
         description:
-          - "The name of the part."
+        - The name of the part.
         type: str
         required: true
       name_value:
         description:
-          - "Host name."
-          - "Only a replacement of the object changes it."
+        - Host name.
+        - Only a replacement of the object changes it.
         type: str
       include_subdomains:
         description:
-          - "Include subdomains."
-          - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+        - Include subdomains.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
 """
 
@@ -458,7 +460,9 @@ audit:
   type: dict
 """
 
-from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import KindModule
+from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import (
+    KindModule,
+)
 
 KIND = "asm/policy"
 VERSION = 1
@@ -467,91 +471,296 @@ VERSION = 1
 OPTIONS = {
     "description": {"field": "description", "type": "str"},
     "enforcement_mode": {"field": "enforcement-mode", "type": "str"},
-    "application_language": {"field": "application-language", "type": "str", "replace_only": True},
-    "case_insensitive": {"field": "case-insensitive", "type": "bool", "device_default": "false", "replace_only": True},
-    "protocol_independent": {"field": "protocol-independent", "type": "bool", "device_default": "false"},
-    "enable_passive_mode": {"field": "enable-passive-mode", "type": "bool", "device_default": "false"},
-    "type": {"field": "type", "type": "str", "device_default": "security", "replace_only": True},
-    "urls": {"field": "urls", "type": "list", "elements": "dict", "part": "asm/policy/url", "options": {
-        "name": {"field": None, "type": "str", "required": True},
-        "protocol": {"field": "protocol", "type": "str", "replace_only": True},
-        "name_value": {"field": "name", "type": "str", "replace_only": True},
-        "type": {"field": "type", "type": "str", "device_default": "explicit", "replace_only": True},
-        "method": {"field": "method", "type": "str", "device_default": "*"},
-        "description": {"field": "description", "type": "str"},
-        "is_allowed": {"field": "is-allowed", "type": "bool", "device_default": "true"},
-        "perform_staging": {"field": "perform-staging", "type": "bool"},
-        "attack_signatures_check": {"field": "attack-signatures-check", "type": "bool", "device_default": "true"},
-        "clickjacking_protection": {"field": "clickjacking-protection", "type": "bool", "device_default": "false"},
-    }},
-    "parameters": {"field": "parameters", "type": "list", "elements": "dict", "part": "asm/policy/parameter", "options": {
-        "name": {"field": None, "type": "str", "required": True},
-        "name_value": {"field": "name", "type": "str", "replace_only": True},
-        "type": {"field": "type", "type": "str", "device_default": "explicit", "replace_only": True},
-        "level": {"field": "level", "type": "str", "device_default": "global", "replace_only": True},
-        "value_type": {"field": "value-type", "type": "str"},
-        "parameter_location": {"field": "parameter-location", "type": "str", "device_default": "any"},
-        "perform_staging": {"field": "perform-staging", "type": "bool"},
-        "sensitive_parameter": {"field": "sensitive-parameter", "type": "bool", "device_default": "false"},
-        "allow_empty_value": {"field": "allow-empty-value", "type": "bool", "device_default": "true"},
-        "allow_repeated_parameter_name": {"field": "allow-repeated-parameter-name", "type": "bool", "device_default": "false"},
-        "attack_signatures_check": {"field": "attack-signatures-check", "type": "bool", "device_default": "true"},
-        "check_max_value_length": {"field": "check-max-value-length", "type": "bool", "device_default": "false"},
-        "check_metachars": {"field": "check-metachars", "type": "bool", "device_default": "false"},
-    }},
-    "headers": {"field": "headers", "type": "list", "elements": "dict", "part": "asm/policy/header", "options": {
-        "name": {"field": None, "type": "str", "required": True},
-        "name_value": {"field": "name", "type": "str", "replace_only": True},
-        "type": {"field": "type", "type": "str", "device_default": "explicit", "replace_only": True},
-        "mandatory": {"field": "mandatory", "type": "bool", "device_default": "false"},
-        "check_signatures": {"field": "check-signatures", "type": "bool", "device_default": "true"},
-        "allow_repeated_occurrences": {"field": "allow-repeated-occurrences", "type": "bool"},
-        "mask_value_in_logs": {"field": "mask-value-in-logs", "type": "bool", "device_default": "false"},
-    }},
-    "cookies": {"field": "cookies", "type": "list", "elements": "dict", "part": "asm/policy/cookie", "options": {
-        "name": {"field": None, "type": "str", "required": True},
-        "name_value": {"field": "name", "type": "str", "replace_only": True},
-        "type": {"field": "type", "type": "str", "device_default": "explicit", "replace_only": True},
-        "enforcement_type": {"field": "enforcement-type", "type": "str", "device_default": "allow"},
-        "perform_staging": {"field": "perform-staging", "type": "bool"},
-        "attack_signatures_check": {"field": "attack-signatures-check", "type": "bool", "device_default": "true"},
-        "insert_same_site_attribute": {"field": "insert-same-site-attribute", "type": "str"},
-        "secured_over_https_connection": {"field": "secured-over-https-connection", "type": "bool"},
-        "accessible_only_through_the_http_protocol": {"field": "accessible-only-through-the-http-protocol", "type": "bool", "device_default": "false"},
-    }},
-    "filetypes": {"field": "filetypes", "type": "list", "elements": "dict", "part": "asm/policy/filetype", "options": {
-        "name": {"field": None, "type": "str", "required": True},
-        "name_value": {"field": "name", "type": "str", "replace_only": True},
-        "type": {"field": "type", "type": "str", "device_default": "explicit", "replace_only": True},
-        "allowed": {"field": "allowed", "type": "bool", "device_default": "true"},
-        "perform_staging": {"field": "perform-staging", "type": "bool"},
-        "check_url_length": {"field": "check-url-length", "type": "bool", "device_default": "true"},
-        "url_length": {"field": "url-length", "type": "int"},
-        "check_request_length": {"field": "check-request-length", "type": "bool", "device_default": "true"},
-        "request_length": {"field": "request-length", "type": "int"},
-        "check_query_string_length": {"field": "check-query-string-length", "type": "bool", "device_default": "true"},
-        "query_string_length": {"field": "query-string-length", "type": "int"},
-        "check_post_data_length": {"field": "check-post-data-length", "type": "bool", "device_default": "true"},
-        "post_data_length": {"field": "post-data-length", "type": "int"},
-        "response_check": {"field": "response-check", "type": "bool", "device_default": "false"},
-    }},
-    "methods": {"field": "methods", "type": "list", "elements": "dict", "part": "asm/policy/method", "options": {
-        "name": {"field": None, "type": "str", "required": True},
-        "name_value": {"field": "name", "type": "str", "replace_only": True},
-        "act_as_method": {"field": "act-as-method", "type": "str", "device_default": "GET"},
-    }},
-    "signature_sets": {"field": "signature-sets", "type": "list", "elements": "dict", "part": "asm/policy/signature-set", "options": {
-        "name": {"field": None, "type": "str", "required": True},
-        "signature_set": {"field": "signature-set", "type": "str", "replace_only": True},
-        "alarm": {"field": "alarm", "type": "bool", "device_default": "true"},
-        "block": {"field": "block", "type": "bool", "device_default": "true"},
-        "learn": {"field": "learn", "type": "bool", "device_default": "true"},
-    }},
-    "host_names": {"field": "host-names", "type": "list", "elements": "dict", "part": "asm/policy/host-name", "options": {
-        "name": {"field": None, "type": "str", "required": True},
-        "name_value": {"field": "name", "type": "str", "replace_only": True},
-        "include_subdomains": {"field": "include-subdomains", "type": "bool", "device_default": "false"},
-    }},
+    "application_language": {
+        "field": "application-language",
+        "type": "str",
+        "replace_only": True,
+    },
+    "case_insensitive": {
+        "field": "case-insensitive",
+        "type": "bool",
+        "device_default": "false",
+        "replace_only": True,
+    },
+    "protocol_independent": {
+        "field": "protocol-independent",
+        "type": "bool",
+        "device_default": "false",
+    },
+    "enable_passive_mode": {
+        "field": "enable-passive-mode",
+        "type": "bool",
+        "device_default": "false",
+    },
+    "type": {
+        "field": "type",
+        "type": "str",
+        "device_default": "security",
+        "replace_only": True,
+    },
+    "urls": {
+        "field": "urls",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/url",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "protocol": {"field": "protocol", "type": "str", "replace_only": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+            "type": {
+                "field": "type",
+                "type": "str",
+                "device_default": "explicit",
+                "replace_only": True,
+            },
+            "method": {"field": "method", "type": "str", "device_default": "*"},
+            "description": {"field": "description", "type": "str"},
+            "is_allowed": {
+                "field": "is-allowed",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "perform_staging": {"field": "perform-staging", "type": "bool"},
+            "attack_signatures_check": {
+                "field": "attack-signatures-check",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "clickjacking_protection": {
+                "field": "clickjacking-protection",
+                "type": "bool",
+                "device_default": "false",
+            },
+        },
+    },
+    "parameters": {
+        "field": "parameters",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/parameter",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+            "type": {
+                "field": "type",
+                "type": "str",
+                "device_default": "explicit",
+                "replace_only": True,
+            },
+            "level": {
+                "field": "level",
+                "type": "str",
+                "device_default": "global",
+                "replace_only": True,
+            },
+            "value_type": {"field": "value-type", "type": "str"},
+            "parameter_location": {
+                "field": "parameter-location",
+                "type": "str",
+                "device_default": "any",
+            },
+            "perform_staging": {"field": "perform-staging", "type": "bool"},
+            "sensitive_parameter": {
+                "field": "sensitive-parameter",
+                "type": "bool",
+                "device_default": "false",
+            },
+            "allow_empty_value": {
+                "field": "allow-empty-value",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "allow_repeated_parameter_name": {
+                "field": "allow-repeated-parameter-name",
+                "type": "bool",
+                "device_default": "false",
+            },
+            "attack_signatures_check": {
+                "field": "attack-signatures-check",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "check_max_value_length": {
+                "field": "check-max-value-length",
+                "type": "bool",
+                "device_default": "false",
+            },
+            "check_metachars": {
+                "field": "check-metachars",
+                "type": "bool",
+                "device_default": "false",
+            },
+        },
+    },
+    "headers": {
+        "field": "headers",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/header",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+            "type": {
+                "field": "type",
+                "type": "str",
+                "device_default": "explicit",
+                "replace_only": True,
+            },
+            "mandatory": {
+                "field": "mandatory",
+                "type": "bool",
+                "device_default": "false",
+            },
+            "check_signatures": {
+                "field": "check-signatures",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "allow_repeated_occurrences": {
+                "field": "allow-repeated-occurrences",
+                "type": "bool",
+            },
+            "mask_value_in_logs": {
+                "field": "mask-value-in-logs",
+                "type": "bool",
+                "device_default": "false",
+            },
+        },
+    },
+    "cookies": {
+        "field": "cookies",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/cookie",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+            "type": {
+                "field": "type",
+                "type": "str",
+                "device_default": "explicit",
+                "replace_only": True,
+            },
+            "enforcement_type": {
+                "field": "enforcement-type",
+                "type": "str",
+                "device_default": "allow",
+            },
+            "perform_staging": {"field": "perform-staging", "type": "bool"},
+            "attack_signatures_check": {
+                "field": "attack-signatures-check",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "insert_same_site_attribute": {
+                "field": "insert-same-site-attribute",
+                "type": "str",
+            },
+            "secured_over_https_connection": {
+                "field": "secured-over-https-connection",
+                "type": "bool",
+            },
+            "accessible_only_through_the_http_protocol": {
+                "field": "accessible-only-through-the-http-protocol",
+                "type": "bool",
+                "device_default": "false",
+            },
+        },
+    },
+    "filetypes": {
+        "field": "filetypes",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/filetype",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+            "type": {
+                "field": "type",
+                "type": "str",
+                "device_default": "explicit",
+                "replace_only": True,
+            },
+            "allowed": {"field": "allowed", "type": "bool", "device_default": "true"},
+            "perform_staging": {"field": "perform-staging", "type": "bool"},
+            "check_url_length": {
+                "field": "check-url-length",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "url_length": {"field": "url-length", "type": "int"},
+            "check_request_length": {
+                "field": "check-request-length",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "request_length": {"field": "request-length", "type": "int"},
+            "check_query_string_length": {
+                "field": "check-query-string-length",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "query_string_length": {"field": "query-string-length", "type": "int"},
+            "check_post_data_length": {
+                "field": "check-post-data-length",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "post_data_length": {"field": "post-data-length", "type": "int"},
+            "response_check": {
+                "field": "response-check",
+                "type": "bool",
+                "device_default": "false",
+            },
+        },
+    },
+    "methods": {
+        "field": "methods",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/method",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+            "act_as_method": {
+                "field": "act-as-method",
+                "type": "str",
+                "device_default": "GET",
+            },
+        },
+    },
+    "signature_sets": {
+        "field": "signature-sets",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/signature-set",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "signature_set": {
+                "field": "signature-set",
+                "type": "str",
+                "replace_only": True,
+            },
+            "alarm": {"field": "alarm", "type": "bool", "device_default": "true"},
+            "block": {"field": "block", "type": "bool", "device_default": "true"},
+            "learn": {"field": "learn", "type": "bool", "device_default": "true"},
+        },
+    },
+    "host_names": {
+        "field": "host-names",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/host-name",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+            "include_subdomains": {
+                "field": "include-subdomains",
+                "type": "bool",
+                "device_default": "false",
+            },
+        },
+    },
 }
 
 

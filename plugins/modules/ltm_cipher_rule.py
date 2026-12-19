@@ -6,17 +6,17 @@ from __future__ import annotations
 
 DOCUMENTATION = r"""
 module: ltm_cipher_rule
-short_description: "Cipher rule"
+short_description: Cipher rule
 description:
-  - "Cipher rule."
-  - "Manages one object of the kind C(ltm/cipher/rule)."
-  - "The module manages only the options that the task gives. An option that the task does not give keeps its value on the device."
-  - "In check mode, the module gives the preview of the change and sends nothing."
-version_added: "0.1.0"
+- Cipher rule.
+- Manages one object of the kind C(ltm/cipher/rule).
+- The module manages only the options that the task gives. An option that the task does not give keeps its value on the device.
+- In check mode, the module gives the preview of the change and sends nothing.
+version_added: 0.1.0
 author:
-  - "bigip-control"
+- bigip-control
 extends_documentation_fragment:
-  - bitwisecook.bigip_control.connection
+- bitwisecook.bigip_control.connection
 attributes:
   check_mode:
     support: full
@@ -25,36 +25,38 @@ attributes:
 options:
   name:
     description:
-      - "The path of the object, such as V(/Common/web)."
+    - The path of the object, such as V(/Common/web).
     type: str
     required: true
   state:
     description:
-      - "V(present) makes the object have the options that the task gives. V(absent) deletes it."
+    - V(present) makes the object have the options that the task gives. V(absent) deletes it.
     type: str
-    choices: [present, absent]
+    choices:
+    - present
+    - absent
     default: present
   cipher:
     description:
-      - "Cipher suites."
+    - Cipher suites.
     type: str
   dh_groups:
     description:
-      - "Key exchange groups."
-      - "If the task does not give it, the module does not change it. The device uses V(DEFAULT) when nothing is set."
+    - Key exchange groups.
+    - If the task does not give it, the module does not change it. The device uses V(DEFAULT) when nothing is set.
     type: str
   app_service:
     description:
-      - "app-service."
+    - app-service.
     type: str
   description:
     description:
-      - "description."
+    - description.
     type: str
   tm_partition:
     description:
-      - "tm-partition."
-      - "If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set."
+    - tm-partition.
+    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
     type: str
 """
 
@@ -84,7 +86,9 @@ audit:
   type: dict
 """
 
-from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import KindModule
+from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import (
+    KindModule,
+)
 
 KIND = "ltm/cipher/rule"
 VERSION = 1
@@ -95,7 +99,11 @@ OPTIONS = {
     "dh_groups": {"field": "dh-groups", "type": "str", "device_default": "DEFAULT"},
     "app_service": {"field": "app-service", "type": "str"},
     "description": {"field": "description", "type": "str"},
-    "tm_partition": {"field": "tm-partition", "type": "str", "device_default": "Common"},
+    "tm_partition": {
+        "field": "tm-partition",
+        "type": "str",
+        "device_default": "Common",
+    },
 }
 
 

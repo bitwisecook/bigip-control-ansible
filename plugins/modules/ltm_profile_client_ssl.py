@@ -6,17 +6,17 @@ from __future__ import annotations
 
 DOCUMENTATION = r"""
 module: ltm_profile_client_ssl
-short_description: "Client SSL profile"
+short_description: Client SSL profile
 description:
-  - "Client SSL profile."
-  - "Manages one object of the kind C(ltm/profile/client-ssl)."
-  - "The module manages only the options that the task gives. An option that the task does not give keeps its value on the device."
-  - "In check mode, the module gives the preview of the change and sends nothing."
-version_added: "0.1.0"
+- Client SSL profile.
+- Manages one object of the kind C(ltm/profile/client-ssl).
+- The module manages only the options that the task gives. An option that the task does not give keeps its value on the device.
+- In check mode, the module gives the preview of the change and sends nothing.
+version_added: 0.1.0
 author:
-  - "bigip-control"
+- bigip-control
 extends_documentation_fragment:
-  - bitwisecook.bigip_control.connection
+- bitwisecook.bigip_control.connection
 attributes:
   check_mode:
     support: full
@@ -25,317 +25,319 @@ attributes:
 options:
   name:
     description:
-      - "The path of the object, such as V(/Common/web)."
+    - The path of the object, such as V(/Common/web).
     type: str
     required: true
   state:
     description:
-      - "V(present) makes the object have the options that the task gives. V(absent) deletes it."
+    - V(present) makes the object have the options that the task gives. V(absent) deletes it.
     type: str
-    choices: [present, absent]
+    choices:
+    - present
+    - absent
     default: present
   defaults_from:
     description:
-      - "Parent profile."
+    - Parent profile.
     type: str
   cipher_group:
     description:
-      - "Cipher group."
+    - Cipher group.
     type: str
   ciphers:
     description:
-      - "Ciphers."
+    - Ciphers.
     type: str
   options:
     description:
-      - "Options."
+    - Options.
     type: str
   alert_timeout:
     description:
-      - "alert-timeout."
+    - alert-timeout.
     type: str
   allow_dynamic_record_sizing:
     description:
-      - "allow-dynamic-record-sizing."
+    - allow-dynamic-record-sizing.
     type: str
   allow_expired_crl:
     description:
-      - "allow-expired-crl."
+    - allow-expired-crl.
     type: str
   allow_non_ssl:
     description:
-      - "allow-non-ssl."
+    - allow-non-ssl.
     type: str
   app_service:
     description:
-      - "app-service."
+    - app-service.
     type: str
   authenticate:
     description:
-      - "authenticate."
+    - authenticate.
     type: str
   authenticate_depth:
     description:
-      - "authenticate-depth."
+    - authenticate-depth.
     type: int
   bypass_on_client_cert_fail:
     description:
-      - "bypass-on-client-cert-fail."
-      - "If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set."
+    - bypass-on-client-cert-fail.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   bypass_on_handshake_alert:
     description:
-      - "bypass-on-handshake-alert."
-      - "If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set."
+    - bypass-on-handshake-alert.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   ca_file:
     description:
-      - "ca-file."
+    - ca-file.
     type: str
   cache_size:
     description:
-      - "cache-size."
+    - cache-size.
     type: int
   cache_timeout:
     description:
-      - "cache-timeout."
+    - cache-timeout.
     type: int
   cert:
     description:
-      - "cert."
+    - cert.
     type: str
   cert_extension_includes:
     description:
-      - "cert-extension-includes."
+    - cert-extension-includes.
     type: str
   cert_lifespan:
     description:
-      - "cert-lifespan."
-      - "If the task does not give it, the module does not change it. The device uses V(30) when nothing is set."
+    - cert-lifespan.
+    - If the task does not give it, the module does not change it. The device uses V(30) when nothing is set.
     type: int
   cert_lookup_by_ipaddr_port:
     description:
-      - "cert-lookup-by-ipaddr-port."
-      - "If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set."
+    - cert-lookup-by-ipaddr-port.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   chain:
     description:
-      - "chain."
+    - chain.
     type: str
   client_cert_ca:
     description:
-      - "client-cert-ca."
+    - client-cert-ca.
     type: str
   crl_file:
     description:
-      - "crl-file."
+    - crl-file.
     type: str
   description:
     description:
-      - "description."
+    - description.
     type: str
   destination_ip_blacklist:
     description:
-      - "destination-ip-blacklist."
+    - destination-ip-blacklist.
     type: str
   destination_ip_whitelist:
     description:
-      - "destination-ip-whitelist."
+    - destination-ip-whitelist.
     type: str
   forward_proxy_bypass_default_action:
     description:
-      - "forward-proxy-bypass-default-action."
-      - "If the task does not give it, the module does not change it. The device uses V(intercept) when nothing is set."
+    - forward-proxy-bypass-default-action.
+    - If the task does not give it, the module does not change it. The device uses V(intercept) when nothing is set.
     type: str
   generic_alert:
     description:
-      - "generic-alert."
-      - "If the task does not give it, the module does not change it. The device uses V(enabled) when nothing is set."
+    - generic-alert.
+    - If the task does not give it, the module does not change it. The device uses V(enabled) when nothing is set.
     type: str
   handshake_timeout:
     description:
-      - "handshake-timeout."
+    - handshake-timeout.
     type: str
   hostname_blacklist:
     description:
-      - "hostname-blacklist."
+    - hostname-blacklist.
     type: str
   hostname_whitelist:
     description:
-      - "hostname-whitelist."
+    - hostname-whitelist.
     type: str
   inherit_certkeychain:
     description:
-      - "inherit-certkeychain."
-      - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+    - inherit-certkeychain.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
     type: str
   key:
     description:
-      - "key."
+    - key.
     type: str
   max_active_handshakes:
     description:
-      - "max-active-handshakes."
-      - "If the task does not give it, the module does not change it. The device uses V(0) when nothing is set."
+    - max-active-handshakes.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: str
   max_aggregate_renegotiation_per_minute:
     description:
-      - "max-aggregate-renegotiation-per-minute."
-      - "If the task does not give it, the module does not change it. The device uses V(0) when nothing is set."
+    - max-aggregate-renegotiation-per-minute.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: str
   max_renegotiations_per_minute:
     description:
-      - "max-renegotiations-per-minute."
-      - "If the task does not give it, the module does not change it. The device uses V(5) when nothing is set."
+    - max-renegotiations-per-minute.
+    - If the task does not give it, the module does not change it. The device uses V(5) when nothing is set.
     type: int
   maximum_record_size:
     description:
-      - "maximum-record-size."
+    - maximum-record-size.
     type: int
   mod_ssl_methods:
     description:
-      - "mod-ssl-methods."
+    - mod-ssl-methods.
     type: str
   mode:
     description:
-      - "mode."
-      - "If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set."
+    - mode.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   notify_cert_status_to_virtual_server:
     description:
-      - "notify-cert-status-to-virtual-server."
-      - "If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set."
+    - notify-cert-status-to-virtual-server.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   ocsp_stapling:
     description:
-      - "ocsp-stapling."
-      - "If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set."
+    - ocsp-stapling.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   tm_partition:
     description:
-      - "tm-partition."
-      - "If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set."
+    - tm-partition.
+    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
     type: str
   passphrase:
     description:
-      - "passphrase."
+    - passphrase.
     type: str
   peer_cert_mode:
     description:
-      - "peer-cert-mode."
-      - "If the task does not give it, the module does not change it. The device uses V(ignore) when nothing is set."
+    - peer-cert-mode.
+    - If the task does not give it, the module does not change it. The device uses V(ignore) when nothing is set.
     type: str
   peer_no_renegotiate_timeout:
     description:
-      - "peer-no-renegotiate-timeout."
-      - "If the task does not give it, the module does not change it. The device uses V(10) when nothing is set."
+    - peer-no-renegotiate-timeout.
+    - If the task does not give it, the module does not change it. The device uses V(10) when nothing is set.
     type: str
   proxy_ca_cert:
     description:
-      - "proxy-ca-cert."
+    - proxy-ca-cert.
     type: str
   proxy_ca_key:
     description:
-      - "proxy-ca-key."
+    - proxy-ca-key.
     type: str
   proxy_ca_passphrase:
     description:
-      - "proxy-ca-passphrase."
+    - proxy-ca-passphrase.
     type: str
   proxy_ssl:
     description:
-      - "proxy-ssl."
-      - "If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set."
+    - proxy-ssl.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   proxy_ssl_passthrough:
     description:
-      - "proxy-ssl-passthrough."
-      - "If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set."
+    - proxy-ssl-passthrough.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   renegotiate_max_record_delay:
     description:
-      - "renegotiate-max-record-delay."
+    - renegotiate-max-record-delay.
     type: str
   renegotiate_period:
     description:
-      - "renegotiate-period."
+    - renegotiate-period.
     type: str
   renegotiate_size:
     description:
-      - "renegotiate-size."
+    - renegotiate-size.
     type: str
   renegotiation:
     description:
-      - "renegotiation."
+    - renegotiation.
     type: str
   retain_certificate:
     description:
-      - "retain-certificate."
-      - "If the task does not give it, the module does not change it. The device uses V(true) when nothing is set."
+    - retain-certificate.
+    - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
     type: str
   secure_renegotiation:
     description:
-      - "secure-renegotiation."
-      - "If the task does not give it, the module does not change it. The device uses V(request) when nothing is set."
+    - secure-renegotiation.
+    - If the task does not give it, the module does not change it. The device uses V(request) when nothing is set.
     type: str
   server_name:
     description:
-      - "server-name."
+    - server-name.
     type: str
   session_mirroring:
     description:
-      - "session-mirroring."
-      - "If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set."
+    - session-mirroring.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   session_ticket:
     description:
-      - "session-ticket."
+    - session-ticket.
     type: str
   session_ticket_timeout:
     description:
-      - "session-ticket-timeout."
-      - "If the task does not give it, the module does not change it. The device uses V(0) when nothing is set."
+    - session-ticket-timeout.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: int
   sni_default:
     description:
-      - "sni-default."
-      - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+    - sni-default.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
     type: str
   sni_require:
     description:
-      - "sni-require."
-      - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+    - sni-require.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
     type: str
   source_ip_blacklist:
     description:
-      - "source-ip-blacklist."
+    - source-ip-blacklist.
     type: str
   source_ip_whitelist:
     description:
-      - "source-ip-whitelist."
+    - source-ip-whitelist.
     type: str
   ssl_forward_proxy:
     description:
-      - "ssl-forward-proxy."
-      - "If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set."
+    - ssl-forward-proxy.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   ssl_forward_proxy_bypass:
     description:
-      - "ssl-forward-proxy-bypass."
-      - "If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set."
+    - ssl-forward-proxy-bypass.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   ssl_sign_hash:
     description:
-      - "ssl-sign-hash."
-      - "If the task does not give it, the module does not change it. The device uses V(any) when nothing is set."
+    - ssl-sign-hash.
+    - If the task does not give it, the module does not change it. The device uses V(any) when nothing is set.
     type: str
   strict_resume:
     description:
-      - "strict-resume."
+    - strict-resume.
     type: str
   unclean_shutdown:
     description:
-      - "unclean-shutdown."
+    - unclean-shutdown.
     type: str
 """
 
@@ -365,7 +367,9 @@ audit:
   type: dict
 """
 
-from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import KindModule
+from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import (
+    KindModule,
+)
 
 KIND = "ltm/profile/client-ssl"
 VERSION = 1
@@ -377,67 +381,157 @@ OPTIONS = {
     "ciphers": {"field": "ciphers", "type": "str"},
     "options": {"field": "options", "type": "str"},
     "alert_timeout": {"field": "alert-timeout", "type": "str"},
-    "allow_dynamic_record_sizing": {"field": "allow-dynamic-record-sizing", "type": "str"},
+    "allow_dynamic_record_sizing": {
+        "field": "allow-dynamic-record-sizing",
+        "type": "str",
+    },
     "allow_expired_crl": {"field": "allow-expired-crl", "type": "str"},
     "allow_non_ssl": {"field": "allow-non-ssl", "type": "str"},
     "app_service": {"field": "app-service", "type": "str"},
     "authenticate": {"field": "authenticate", "type": "str"},
     "authenticate_depth": {"field": "authenticate-depth", "type": "int"},
-    "bypass_on_client_cert_fail": {"field": "bypass-on-client-cert-fail", "type": "str", "device_default": "disabled"},
-    "bypass_on_handshake_alert": {"field": "bypass-on-handshake-alert", "type": "str", "device_default": "disabled"},
+    "bypass_on_client_cert_fail": {
+        "field": "bypass-on-client-cert-fail",
+        "type": "str",
+        "device_default": "disabled",
+    },
+    "bypass_on_handshake_alert": {
+        "field": "bypass-on-handshake-alert",
+        "type": "str",
+        "device_default": "disabled",
+    },
     "ca_file": {"field": "ca-file", "type": "str"},
     "cache_size": {"field": "cache-size", "type": "int"},
     "cache_timeout": {"field": "cache-timeout", "type": "int"},
     "cert": {"field": "cert", "type": "str"},
     "cert_extension_includes": {"field": "cert-extension-includes", "type": "str"},
     "cert_lifespan": {"field": "cert-lifespan", "type": "int", "device_default": "30"},
-    "cert_lookup_by_ipaddr_port": {"field": "cert-lookup-by-ipaddr-port", "type": "str", "device_default": "disabled"},
+    "cert_lookup_by_ipaddr_port": {
+        "field": "cert-lookup-by-ipaddr-port",
+        "type": "str",
+        "device_default": "disabled",
+    },
     "chain": {"field": "chain", "type": "str"},
     "client_cert_ca": {"field": "client-cert-ca", "type": "str"},
     "crl_file": {"field": "crl-file", "type": "str"},
     "description": {"field": "description", "type": "str"},
     "destination_ip_blacklist": {"field": "destination-ip-blacklist", "type": "str"},
     "destination_ip_whitelist": {"field": "destination-ip-whitelist", "type": "str"},
-    "forward_proxy_bypass_default_action": {"field": "forward-proxy-bypass-default-action", "type": "str", "device_default": "intercept"},
-    "generic_alert": {"field": "generic-alert", "type": "str", "device_default": "enabled"},
+    "forward_proxy_bypass_default_action": {
+        "field": "forward-proxy-bypass-default-action",
+        "type": "str",
+        "device_default": "intercept",
+    },
+    "generic_alert": {
+        "field": "generic-alert",
+        "type": "str",
+        "device_default": "enabled",
+    },
     "handshake_timeout": {"field": "handshake-timeout", "type": "str"},
     "hostname_blacklist": {"field": "hostname-blacklist", "type": "str"},
     "hostname_whitelist": {"field": "hostname-whitelist", "type": "str"},
-    "inherit_certkeychain": {"field": "inherit-certkeychain", "type": "str", "device_default": "false"},
+    "inherit_certkeychain": {
+        "field": "inherit-certkeychain",
+        "type": "str",
+        "device_default": "false",
+    },
     "key": {"field": "key", "type": "str"},
-    "max_active_handshakes": {"field": "max-active-handshakes", "type": "str", "device_default": "0"},
-    "max_aggregate_renegotiation_per_minute": {"field": "max-aggregate-renegotiation-per-minute", "type": "str", "device_default": "0"},
-    "max_renegotiations_per_minute": {"field": "max-renegotiations-per-minute", "type": "int", "device_default": "5"},
+    "max_active_handshakes": {
+        "field": "max-active-handshakes",
+        "type": "str",
+        "device_default": "0",
+    },
+    "max_aggregate_renegotiation_per_minute": {
+        "field": "max-aggregate-renegotiation-per-minute",
+        "type": "str",
+        "device_default": "0",
+    },
+    "max_renegotiations_per_minute": {
+        "field": "max-renegotiations-per-minute",
+        "type": "int",
+        "device_default": "5",
+    },
     "maximum_record_size": {"field": "maximum-record-size", "type": "int"},
     "mod_ssl_methods": {"field": "mod-ssl-methods", "type": "str"},
     "mode": {"field": "mode", "type": "str", "device_default": "disabled"},
-    "notify_cert_status_to_virtual_server": {"field": "notify-cert-status-to-virtual-server", "type": "str", "device_default": "disabled"},
-    "ocsp_stapling": {"field": "ocsp-stapling", "type": "str", "device_default": "disabled"},
-    "tm_partition": {"field": "tm-partition", "type": "str", "device_default": "Common"},
+    "notify_cert_status_to_virtual_server": {
+        "field": "notify-cert-status-to-virtual-server",
+        "type": "str",
+        "device_default": "disabled",
+    },
+    "ocsp_stapling": {
+        "field": "ocsp-stapling",
+        "type": "str",
+        "device_default": "disabled",
+    },
+    "tm_partition": {
+        "field": "tm-partition",
+        "type": "str",
+        "device_default": "Common",
+    },
     "passphrase": {"field": "passphrase", "type": "str"},
-    "peer_cert_mode": {"field": "peer-cert-mode", "type": "str", "device_default": "ignore"},
-    "peer_no_renegotiate_timeout": {"field": "peer-no-renegotiate-timeout", "type": "str", "device_default": "10"},
+    "peer_cert_mode": {
+        "field": "peer-cert-mode",
+        "type": "str",
+        "device_default": "ignore",
+    },
+    "peer_no_renegotiate_timeout": {
+        "field": "peer-no-renegotiate-timeout",
+        "type": "str",
+        "device_default": "10",
+    },
     "proxy_ca_cert": {"field": "proxy-ca-cert", "type": "str"},
     "proxy_ca_key": {"field": "proxy-ca-key", "type": "str"},
     "proxy_ca_passphrase": {"field": "proxy-ca-passphrase", "type": "str"},
     "proxy_ssl": {"field": "proxy-ssl", "type": "str", "device_default": "disabled"},
-    "proxy_ssl_passthrough": {"field": "proxy-ssl-passthrough", "type": "str", "device_default": "disabled"},
-    "renegotiate_max_record_delay": {"field": "renegotiate-max-record-delay", "type": "str"},
+    "proxy_ssl_passthrough": {
+        "field": "proxy-ssl-passthrough",
+        "type": "str",
+        "device_default": "disabled",
+    },
+    "renegotiate_max_record_delay": {
+        "field": "renegotiate-max-record-delay",
+        "type": "str",
+    },
     "renegotiate_period": {"field": "renegotiate-period", "type": "str"},
     "renegotiate_size": {"field": "renegotiate-size", "type": "str"},
     "renegotiation": {"field": "renegotiation", "type": "str"},
-    "retain_certificate": {"field": "retain-certificate", "type": "str", "device_default": "true"},
-    "secure_renegotiation": {"field": "secure-renegotiation", "type": "str", "device_default": "request"},
+    "retain_certificate": {
+        "field": "retain-certificate",
+        "type": "str",
+        "device_default": "true",
+    },
+    "secure_renegotiation": {
+        "field": "secure-renegotiation",
+        "type": "str",
+        "device_default": "request",
+    },
     "server_name": {"field": "server-name", "type": "str"},
-    "session_mirroring": {"field": "session-mirroring", "type": "str", "device_default": "disabled"},
+    "session_mirroring": {
+        "field": "session-mirroring",
+        "type": "str",
+        "device_default": "disabled",
+    },
     "session_ticket": {"field": "session-ticket", "type": "str"},
-    "session_ticket_timeout": {"field": "session-ticket-timeout", "type": "int", "device_default": "0"},
+    "session_ticket_timeout": {
+        "field": "session-ticket-timeout",
+        "type": "int",
+        "device_default": "0",
+    },
     "sni_default": {"field": "sni-default", "type": "str", "device_default": "false"},
     "sni_require": {"field": "sni-require", "type": "str", "device_default": "false"},
     "source_ip_blacklist": {"field": "source-ip-blacklist", "type": "str"},
     "source_ip_whitelist": {"field": "source-ip-whitelist", "type": "str"},
-    "ssl_forward_proxy": {"field": "ssl-forward-proxy", "type": "str", "device_default": "disabled"},
-    "ssl_forward_proxy_bypass": {"field": "ssl-forward-proxy-bypass", "type": "str", "device_default": "disabled"},
+    "ssl_forward_proxy": {
+        "field": "ssl-forward-proxy",
+        "type": "str",
+        "device_default": "disabled",
+    },
+    "ssl_forward_proxy_bypass": {
+        "field": "ssl-forward-proxy-bypass",
+        "type": "str",
+        "device_default": "disabled",
+    },
     "ssl_sign_hash": {"field": "ssl-sign-hash", "type": "str", "device_default": "any"},
     "strict_resume": {"field": "strict-resume", "type": "str"},
     "unclean_shutdown": {"field": "unclean-shutdown", "type": "str"},

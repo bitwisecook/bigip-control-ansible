@@ -6,17 +6,17 @@ from __future__ import annotations
 
 DOCUMENTATION = r"""
 module: ltm_cipher_group
-short_description: "Cipher group"
+short_description: Cipher group
 description:
-  - "Cipher group."
-  - "Manages one object of the kind C(ltm/cipher/group)."
-  - "The module manages only the options that the task gives. An option that the task does not give keeps its value on the device."
-  - "In check mode, the module gives the preview of the change and sends nothing."
-version_added: "0.1.0"
+- Cipher group.
+- Manages one object of the kind C(ltm/cipher/group).
+- The module manages only the options that the task gives. An option that the task does not give keeps its value on the device.
+- In check mode, the module gives the preview of the change and sends nothing.
+version_added: 0.1.0
 author:
-  - "bigip-control"
+- bigip-control
 extends_documentation_fragment:
-  - bitwisecook.bigip_control.connection
+- bitwisecook.bigip_control.connection
 attributes:
   check_mode:
     support: full
@@ -25,47 +25,49 @@ attributes:
 options:
   name:
     description:
-      - "The path of the object, such as V(/Common/web)."
+    - The path of the object, such as V(/Common/web).
     type: str
     required: true
   state:
     description:
-      - "V(present) makes the object have the options that the task gives. V(absent) deletes it."
+    - V(present) makes the object have the options that the task gives. V(absent) deletes it.
     type: str
-    choices: [present, absent]
+    choices:
+    - present
+    - absent
     default: present
   allow:
     description:
-      - "Allow."
+    - Allow.
     type: list
     elements: str
   require:
     description:
-      - "Require."
+    - Require.
     type: list
     elements: str
   exclude:
     description:
-      - "Exclude."
+    - Exclude.
     type: list
     elements: str
   app_service:
     description:
-      - "app-service."
+    - app-service.
     type: str
   description:
     description:
-      - "description."
+    - description.
     type: str
   ordering:
     description:
-      - "ordering."
-      - "If the task does not give it, the module does not change it. The device uses V(default) when nothing is set."
+    - ordering.
+    - If the task does not give it, the module does not change it. The device uses V(default) when nothing is set.
     type: str
   tm_partition:
     description:
-      - "tm-partition."
-      - "If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set."
+    - tm-partition.
+    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
     type: str
 """
 
@@ -95,7 +97,9 @@ audit:
   type: dict
 """
 
-from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import KindModule
+from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import (
+    KindModule,
+)
 
 KIND = "ltm/cipher/group"
 VERSION = 1
@@ -108,7 +112,11 @@ OPTIONS = {
     "app_service": {"field": "app-service", "type": "str"},
     "description": {"field": "description", "type": "str"},
     "ordering": {"field": "ordering", "type": "str", "device_default": "default"},
-    "tm_partition": {"field": "tm-partition", "type": "str", "device_default": "Common"},
+    "tm_partition": {
+        "field": "tm-partition",
+        "type": "str",
+        "device_default": "Common",
+    },
 }
 
 

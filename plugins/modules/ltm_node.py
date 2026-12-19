@@ -6,17 +6,17 @@ from __future__ import annotations
 
 DOCUMENTATION = r"""
 module: ltm_node
-short_description: "Node"
+short_description: Node
 description:
-  - "Node."
-  - "Manages one object of the kind C(ltm/node)."
-  - "The module manages only the options that the task gives. An option that the task does not give keeps its value on the device."
-  - "In check mode, the module gives the preview of the change and sends nothing."
-version_added: "0.1.0"
+- Node.
+- Manages one object of the kind C(ltm/node).
+- The module manages only the options that the task gives. An option that the task does not give keeps its value on the device.
+- In check mode, the module gives the preview of the change and sends nothing.
+version_added: 0.1.0
 author:
-  - "bigip-control"
+- bigip-control
 extends_documentation_fragment:
-  - bitwisecook.bigip_control.connection
+- bitwisecook.bigip_control.connection
 attributes:
   check_mode:
     support: full
@@ -25,71 +25,73 @@ attributes:
 options:
   name:
     description:
-      - "The path of the object, such as V(/Common/web)."
+    - The path of the object, such as V(/Common/web).
     type: str
     required: true
   state:
     description:
-      - "V(present) makes the object have the options that the task gives. V(absent) deletes it."
+    - V(present) makes the object have the options that the task gives. V(absent) deletes it.
     type: str
-    choices: [present, absent]
+    choices:
+    - present
+    - absent
     default: present
   address:
     description:
-      - "Address."
-      - "Only a replacement of the object changes it."
+    - Address.
+    - Only a replacement of the object changes it.
     type: str
   description:
     description:
-      - "Description."
+    - Description.
     type: str
   monitor:
     description:
-      - "Health monitors."
-      - "If the task does not give it, the module does not change it. The device uses V(default) when nothing is set."
+    - Health monitors.
+    - If the task does not give it, the module does not change it. The device uses V(default) when nothing is set.
     type: str
   ratio:
     description:
-      - "Ratio."
-      - "If the task does not give it, the module does not change it. The device uses V(1) when nothing is set."
+    - Ratio.
+    - If the task does not give it, the module does not change it. The device uses V(1) when nothing is set.
     type: int
   app_service:
     description:
-      - "app-service."
+    - app-service.
     type: str
   connection_limit:
     description:
-      - "connection-limit."
-      - "If the task does not give it, the module does not change it. The device uses V(0) when nothing is set."
+    - connection-limit.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: int
   dynamic_ratio:
     description:
-      - "dynamic-ratio."
-      - "If the task does not give it, the module does not change it. The device uses V(1) when nothing is set."
+    - dynamic-ratio.
+    - If the task does not give it, the module does not change it. The device uses V(1) when nothing is set.
     type: int
   logging:
     description:
-      - "logging."
-      - "If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set."
+    - logging.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   tm_partition:
     description:
-      - "tm-partition."
-      - "If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set."
+    - tm-partition.
+    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
     type: str
   rate_limit:
     description:
-      - "rate-limit."
-      - "If the task does not give it, the module does not change it. The device uses V(0) when nothing is set."
+    - rate-limit.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: str
   session:
     description:
-      - "session."
-      - "If the task does not give it, the module does not change it. The device uses V(user-enabled) when nothing is set."
+    - session.
+    - If the task does not give it, the module does not change it. The device uses V(user-enabled) when nothing is set.
     type: str
   state_value:
     description:
-      - "state."
+    - state.
     type: str
 """
 
@@ -119,7 +121,9 @@ audit:
   type: dict
 """
 
-from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import KindModule
+from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import (
+    KindModule,
+)
 
 KIND = "ltm/node"
 VERSION = 1
@@ -131,10 +135,18 @@ OPTIONS = {
     "monitor": {"field": "monitor", "type": "str", "device_default": "default"},
     "ratio": {"field": "ratio", "type": "int", "device_default": "1"},
     "app_service": {"field": "app-service", "type": "str"},
-    "connection_limit": {"field": "connection-limit", "type": "int", "device_default": "0"},
+    "connection_limit": {
+        "field": "connection-limit",
+        "type": "int",
+        "device_default": "0",
+    },
     "dynamic_ratio": {"field": "dynamic-ratio", "type": "int", "device_default": "1"},
     "logging": {"field": "logging", "type": "str", "device_default": "disabled"},
-    "tm_partition": {"field": "tm-partition", "type": "str", "device_default": "Common"},
+    "tm_partition": {
+        "field": "tm-partition",
+        "type": "str",
+        "device_default": "Common",
+    },
     "rate_limit": {"field": "rate-limit", "type": "str", "device_default": "0"},
     "session": {"field": "session", "type": "str", "device_default": "user-enabled"},
     "state_value": {"field": "state", "type": "str"},

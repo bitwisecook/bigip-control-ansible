@@ -6,17 +6,17 @@ from __future__ import annotations
 
 DOCUMENTATION = r"""
 module: zonerunner_options
-short_description: "ZoneRunner options"
+short_description: ZoneRunner options
 description:
-  - "ZoneRunner options."
-  - "Manages one object of the kind C(zonerunner/options)."
-  - "The module manages only the options that the task gives. An option that the task does not give keeps its value on the device."
-  - "In check mode, the module gives the preview of the change and sends nothing."
-version_added: "0.1.0"
+- ZoneRunner options.
+- Manages one object of the kind C(zonerunner/options).
+- The module manages only the options that the task gives. An option that the task does not give keeps its value on the device.
+- In check mode, the module gives the preview of the change and sends nothing.
+version_added: 0.1.0
 author:
-  - "bigip-control"
+- bigip-control
 extends_documentation_fragment:
-  - bitwisecook.bigip_control.connection
+- bitwisecook.bigip_control.connection
 attributes:
   check_mode:
     support: full
@@ -25,30 +25,32 @@ attributes:
 options:
   name:
     description:
-      - "The path of the object, such as V(/Common/web)."
+    - The path of the object, such as V(/Common/web).
     type: str
     required: true
   state:
     description:
-      - "V(present) makes the object have the options that the task gives. V(absent) deletes it."
+    - V(present) makes the object have the options that the task gives. V(absent) deletes it.
     type: str
-    choices: [present, absent]
+    choices:
+    - present
+    - absent
     default: present
   recursion:
     description:
-      - "Recursion."
+    - Recursion.
     type: bool
   version:
     description:
-      - "Version answer."
+    - Version answer.
     type: str
   max_journal_size:
     description:
-      - "Maximum journal size."
+    - Maximum journal size.
     type: str
   check_integrity:
     description:
-      - "Check integrity."
+    - Check integrity.
     type: bool
 """
 
@@ -78,7 +80,9 @@ audit:
   type: dict
 """
 
-from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import KindModule
+from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import (
+    KindModule,
+)
 
 KIND = "zonerunner/options"
 VERSION = 1

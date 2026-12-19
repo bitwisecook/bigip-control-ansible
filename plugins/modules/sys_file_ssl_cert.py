@@ -6,17 +6,17 @@ from __future__ import annotations
 
 DOCUMENTATION = r"""
 module: sys_file_ssl_cert
-short_description: "Certificate"
+short_description: Certificate
 description:
-  - "Certificate."
-  - "Manages one object of the kind C(sys/file/ssl-cert)."
-  - "The module manages only the options that the task gives. An option that the task does not give keeps its value on the device."
-  - "In check mode, the module gives the preview of the change and sends nothing."
-version_added: "0.1.0"
+- Certificate.
+- Manages one object of the kind C(sys/file/ssl-cert).
+- The module manages only the options that the task gives. An option that the task does not give keeps its value on the device.
+- In check mode, the module gives the preview of the change and sends nothing.
+version_added: 0.1.0
 author:
-  - "bigip-control"
+- bigip-control
 extends_documentation_fragment:
-  - bitwisecook.bigip_control.connection
+- bitwisecook.bigip_control.connection
 attributes:
   check_mode:
     support: full
@@ -25,108 +25,110 @@ attributes:
 options:
   name:
     description:
-      - "The path of the object, such as V(/Common/web)."
+    - The path of the object, such as V(/Common/web).
     type: str
     required: true
   state:
     description:
-      - "V(present) makes the object have the options that the task gives. V(absent) deletes it."
+    - V(present) makes the object have the options that the task gives. V(absent) deletes it.
     type: str
-    choices: [present, absent]
+    choices:
+    - present
+    - absent
     default: present
   cache_path:
     description:
-      - "Cache path."
+    - Cache path.
     type: str
   app_service:
     description:
-      - "app-service."
+    - app-service.
     type: str
   cert_validation_options:
     description:
-      - "cert-validation-options."
-      - "If the task does not give it, the module does not change it. The device uses V(0) when nothing is set."
+    - cert-validation-options.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: str
   checksum:
     description:
-      - "checksum."
+    - checksum.
     type: str
   create_time:
     description:
-      - "create-time."
+    - create-time.
     type: str
   created_by:
     description:
-      - "created-by."
+    - created-by.
     type: str
   email:
     description:
-      - "email."
+    - email.
     type: str
   expiration_string:
     description:
-      - "expiration-string."
+    - expiration-string.
     type: str
   is_bundle:
     description:
-      - "is-bundle."
-      - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+    - is-bundle.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
     type: str
   is_dynamic:
     description:
-      - "is-dynamic."
-      - "If the task does not give it, the module does not change it. The device uses V(false) when nothing is set."
+    - is-dynamic.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
     type: str
   issuer_cert:
     description:
-      - "issuer-cert."
+    - issuer-cert.
     type: str
   last_update_time:
     description:
-      - "last-update-time."
+    - last-update-time.
     type: str
   mode:
     description:
-      - "mode."
-      - "If the task does not give it, the module does not change it. The device uses V(0) when nothing is set."
+    - mode.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: int
   tm_partition:
     description:
-      - "tm-partition."
-      - "If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set."
+    - tm-partition.
+    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
     type: str
   revision:
     description:
-      - "revision."
-      - "If the task does not give it, the module does not change it. The device uses V(0) when nothing is set."
+    - revision.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: int
   serial_number:
     description:
-      - "serial-number."
+    - serial-number.
     type: str
   size:
     description:
-      - "size."
+    - size.
     type: int
   source_path:
     description:
-      - "source-path."
+    - source-path.
     type: str
   subject_alternative_name:
     description:
-      - "subject-alternative-name."
+    - subject-alternative-name.
     type: str
   updated_by:
     description:
-      - "updated-by."
+    - updated-by.
     type: str
   version:
     description:
-      - "version."
+    - version.
     type: int
   cert_validators:
     description:
-      - "cert-validators."
+    - cert-validators.
     type: list
     elements: str
 """
@@ -157,7 +159,9 @@ audit:
   type: dict
 """
 
-from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import KindModule
+from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import (
+    KindModule,
+)
 
 KIND = "sys/file/ssl-cert"
 VERSION = 1
@@ -166,7 +170,11 @@ VERSION = 1
 OPTIONS = {
     "cache_path": {"field": "cache-path", "type": "str"},
     "app_service": {"field": "app-service", "type": "str"},
-    "cert_validation_options": {"field": "cert-validation-options", "type": "str", "device_default": "0"},
+    "cert_validation_options": {
+        "field": "cert-validation-options",
+        "type": "str",
+        "device_default": "0",
+    },
     "checksum": {"field": "checksum", "type": "str"},
     "create_time": {"field": "create-time", "type": "str"},
     "created_by": {"field": "created-by", "type": "str"},
@@ -177,7 +185,11 @@ OPTIONS = {
     "issuer_cert": {"field": "issuer-cert", "type": "str"},
     "last_update_time": {"field": "last-update-time", "type": "str"},
     "mode": {"field": "mode", "type": "int", "device_default": "0"},
-    "tm_partition": {"field": "tm-partition", "type": "str", "device_default": "Common"},
+    "tm_partition": {
+        "field": "tm-partition",
+        "type": "str",
+        "device_default": "Common",
+    },
     "revision": {"field": "revision", "type": "int", "device_default": "0"},
     "serial_number": {"field": "serial-number", "type": "str"},
     "size": {"field": "size", "type": "int"},
