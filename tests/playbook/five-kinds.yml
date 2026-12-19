@@ -65,3 +65,49 @@
       ansible.builtin.assert:
         that:
           - same is not changed
+
+    - name: Import the five kinds for the owner shop
+      bitwisecook.bigip_control.adopt:
+        kind: "{{ item.kind }}"
+        names: "{{ item.names }}"
+        approval: CHG-1
+        provider: "{{ bigip | combine({'owner': 'shop'}) }}"
+      loop:
+        - {kind: ltm/virtual, names: [/P/vs]}
+        - {kind: ltm/pool, names: [/P/web]}
+        - {kind: ltm/node, names: [/P/web1, /P/web2]}
+        - {kind: ltm/rule, names: [/P/r]}
+      register: imported
+
+    - name: Check the import
+      ansible.builtin.assert:
+        that:
+          - imported.results | map(attribute='changed') | list == [true, true, true, true]
+
+    - name: Preview a change by a task without the owner
+      bitwisecook.bigip_control.ltm_pool:
+        name: /P/web
+        members:
+          - name: /P/web1:443
+            ratio: 4
+        provider: "{{ bigip }}"
+      check_mode: true
+      register: other
+      ignore_errors: true
+
+    - name: Preview the same change for the owner
+      bitwisecook.bigip_control.ltm_pool:
+        name: /P/web
+        members:
+          - name: /P/web1:443
+            ratio: 4
+        provider: "{{ bigip | combine({'owner': 'shop'}) }}"
+      check_mode: true
+      register: mine
+
+    - name: Check that only the owner changes the pool
+      ansible.builtin.assert:
+        that:
+          - other is failed
+          - other.code == 'bigip.ownership.other'
+          - mine is changed

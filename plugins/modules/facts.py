@@ -38,7 +38,7 @@ EXAMPLES = r"""
 
 RETURN = r"""
 ansible_facts:
-  description: The objects, in C(bigip_control.objects).
+  description: The objects, in C(bigip_control.objects). An object that an owner claims has its claim in C(claim).
   returned: always
   type: dict
 """
@@ -49,6 +49,7 @@ from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host imp
     HAS_LIBRARY,
     PROVIDER,
     Failure,
+    claim_of,
     failure,
     fields_of,
     open_device,
@@ -65,16 +66,18 @@ def read(params, driver=None):
         view = device.load(
             params["kind"], params.get("name"), timeout=float(provider.get("timeout") or 60)
         )
+        keys = [key for key in view.keys() if key.parent is None and view.get(key) is not None]
+        claims = device.claims(keys)
     except BigipError as error:
         raise failure(error) from error
     objects = []
-    for key in view.keys():
+    for key, claim in zip(keys, claims):
         observation = view.get(key)
-        if observation is None or key.parent is not None:
-            continue
         entry = {"kind": key.kind, "name": key.name, "presence": observation.presence}
         if observation.presence == "present":
             entry["fields"] = fields_of(observation)
+        if claim is not None:
+            entry["claim"] = claim_of(claim)
         objects.append(entry)
     return {"changed": False, "ansible_facts": {"bigip_control": {"objects": objects}}}
 

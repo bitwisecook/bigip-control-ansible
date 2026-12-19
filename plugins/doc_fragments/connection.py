@@ -49,6 +49,11 @@ options:
           - "A later task finds a run that was in doubt through this folder. Keep it, and give every task the same folder."
         type: path
         required: true
+      owner:
+        description:
+          - "The owner that the tasks change objects for, such as the name of an application. A change to an object that another owner claims fails, and so does a change by a task without an owner to an object with a claim."
+          - "M(bitwisecook.bigip_control.adopt) records the claims."
+        type: str
       driver:
         description:
           - "The import path of a C(bigip_control.transport.RestDriver) class, such as V(mypackage.drivers.Session), to use instead of the HTTPS client of the collection."

@@ -9,7 +9,7 @@ import unittest
 from typing import Any
 
 from ansible_collections.bitwisecook.bigip_control.plugins.module_utils import host
-from ansible_collections.bitwisecook.bigip_control.plugins.modules import facts
+from ansible_collections.bitwisecook.bigip_control.plugins.modules import adopt, facts
 from ansible_collections.bitwisecook.bigip_control.tests.fixture_driver import Replay
 from bigip_control import Adaptor, Profile, Providers
 from bigip_control.transport.fixture import FixtureDevice
@@ -103,6 +103,7 @@ class WriteTest(unittest.TestCase):
                               {"ltm/pool/members": [{"name": "/P/web3:80", "ratio": 2}]},
                               check=True, driver=device)
         self.assertEqual(blocked.exception.result["code"], "bigip.units.field")
+        self.assertFalse(blocked.exception.result["changed"])
         self.assertEqual(device.commits, 0)
 
     def test_a_change_commits_once_and_a_second_run_changes_nothing(self) -> None:
@@ -143,6 +144,62 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(host.request_id("t", "d"), host.request_id("t", "d"))
         self.assertNotEqual(host.request_id("t", "d"), host.request_id("t", "e"))
         self.assertNotEqual(host.request_id("t", "d"), host.request_id("u", "d"))
+
+
+FIVE = [("ltm/virtual", ["/P/vs"]), ("ltm/pool", ["/P/web"]), ("ltm/node", ["/P/web1", "/P/web2"]),
+        ("ltm/rule", ["/P/r"])]
+
+
+def owned(journal: str, owner: str | None, **extra: Any) -> dict[str, Any]:
+    out = params(journal, **extra)
+    out["provider"]["owner"] = owner
+    return out
+
+
+class AdoptTest(unittest.TestCase):
+    def test_the_five_kinds_are_imported_without_a_write(self) -> None:
+        driver = replay()
+        with tempfile.TemporaryDirectory() as journal:
+            for kind, names in FIVE:
+                checked = adopt.run(owned(journal, "shop", kind=kind, names=names,
+                                          approval="CHG-1", managed=[]), True, driver)
+                self.assertTrue(checked["changed"])
+                self.assertTrue(all(c["claim"] is None for c in checked["claims"]))
+                result = adopt.run(owned(journal, "shop", kind=kind, names=names,
+                                         approval="CHG-1", managed=[]), False, driver)
+                self.assertTrue(result["changed"])
+                self.assertEqual([c["claim"]["owner"] for c in result["claims"]],
+                                 ["shop"] * len(names))
+                again = adopt.run(owned(journal, "shop", kind=kind, names=names,
+                                        approval="CHG-1", managed=[]), False, driver)
+                self.assertFalse(again["changed"])
+            read = facts.read(owned(journal, None, kind="ltm/pool", name="/P/web"), driver)
+            [entry] = read["ansible_facts"]["bigip_control"]["objects"]
+            self.assertEqual(entry["claim"]["owner"], "shop")
+        self.assertEqual([m for m, _ in driver.log if m != "GET"], [])
+
+    def test_a_task_of_another_owner_cannot_change_an_imported_object(self) -> None:
+        device = pool_fixture()
+        with tempfile.TemporaryDirectory() as journal:
+            adopt.run(owned(journal, "shop", kind="ltm/pool", names=[POOL], approval="CHG-1",
+                            managed=["members"]), False, device)
+            for owner in (None, "billing"):
+                with self.assertRaises(host.Failure) as blocked:
+                    host.converge(owned(journal, owner, name=POOL), "ltm/pool", {},
+                                  member_ratio(5), check=True, driver=device)
+                self.assertEqual(blocked.exception.result["code"], "bigip.ownership.other")
+            with self.assertRaises(host.Failure):
+                adopt.run(owned(journal, "billing", kind="ltm/pool", names=[POOL],
+                                approval="CHG-2", managed=[]), False, device)
+            done = host.converge(owned(journal, "shop", name=POOL, _bigip_task="p\nh\nt"),
+                                 "ltm/pool", {}, member_ratio(5), check=False, driver=device)
+            self.assertTrue(done["changed"])
+            gone = adopt.run(owned(journal, "shop", kind="ltm/pool", names=[POOL],
+                                   approval="CHG-3", state="absent"), False, device)
+            self.assertTrue(gone["changed"])
+            self.assertIsNone(gone["claims"][0]["claim"])
+        self.assertEqual(device.commits, 1)
+        self.assertEqual(device.ratio(POOL, WEB1), 5)
 
 
 class KindModuleTest(unittest.TestCase):

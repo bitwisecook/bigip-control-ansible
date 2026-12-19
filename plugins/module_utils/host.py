@@ -36,8 +36,9 @@ except ImportError:  # pragma: no cover - the module reports it
 #: The authority of the device in the adaptor of a task.
 AUTHORITY = "device"
 
-#: The file in the journal folder that maps the key of each task to its last run.
-TASKS = "ansible-tasks.json"
+#: The file that maps the key of each task to its last run, in a folder of its own in the
+#: journal folder: the journal reads each record at its top level as a run.
+TASKS = os.path.join("ansible", "tasks.json")
 
 PROVIDER = {
     "type": "dict",
@@ -50,6 +51,7 @@ PROVIDER = {
         "validate_certs": {"type": "bool", "default": True},
         "timeout": {"type": "int", "default": 60},
         "journal": {"type": "path", "required": True},
+        "owner": {"type": "str"},
         "driver": {"type": "str"},
     },
 }
@@ -149,6 +151,7 @@ class Tasks:
         else:
             runs[task] = run
         folder = os.path.dirname(self.path)
+        os.makedirs(folder, exist_ok=True)
         handle, temporary = tempfile.mkstemp(dir=folder, prefix=".tasks-")
         with os.fdopen(handle, "w", encoding="utf-8") as file:
             json.dump(runs, file, sort_keys=True)
@@ -183,6 +186,18 @@ def fields_of(observation: Any) -> dict[str, Any]:
     for kind, entries in parts.items():
         out.setdefault("parts", {})[kind] = entries
     return out
+
+
+def claim_of(claim: Any) -> dict[str, Any]:
+    """The fields of an ownership claim."""
+    return {
+        "owner": claim.owner,
+        "managed": claim.managed,
+        "revision": claim.revision,
+        "actor": claim.actor,
+        "approval": claim.approval,
+        "at": claim.at,
+    }
 
 
 class Failure(Exception):
@@ -274,7 +289,8 @@ def converge(
                                 tx.set(key, [field, entry["name"], name], value)
                     else:
                         tx.add(key.part(part_kind, entry["name"]), fields)
-        draft = device.transaction()
+        owner = provider.get("owner")
+        draft = device.transaction(owner=owner)
         edits(draft)
         draft.load(timeout=timeout)
         preview = draft.preview()
@@ -286,10 +302,10 @@ def converge(
         if earlier:
             result["earlier"] = earlier
         if preview.blockers:
-            raise failure(preview.blockers[0], **result)
+            raise failure(preview.blockers[0], **{**result, "changed": False})
         if check or not result["changed"]:
             return result
-        tx = device.transaction(request_id=request_id(task, preview.digest))
+        tx = device.transaction(request_id=request_id(task, preview.digest), owner=owner)
         edits(tx)
         try:
             run = tx.submit(timeout=timeout)
