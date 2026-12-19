@@ -35,6 +35,30 @@
           - read.results | map(attribute='ansible_facts.bigip_control.objects') | map('first') | map(attribute='presence') | list == ['present'] * 4
           - read.results[1].ansible_facts.bigip_control.objects[0].fields['load-balancing-mode'] == 'least-connections-member'
 
+    - name: Read the pool through its REST route
+      bitwisecook.bigip_control.rest_read:
+        route: /mgmt/tm/ltm/pool/{resource-id}
+        parameters: ["~{{ part }}~web"]
+        query: {expandSubcollections: true}
+        provider: "{{ bigip }}"
+      register: rest
+
+    - name: Read the pool through tmsh
+      bitwisecook.bigip_control.tmsh_read:
+        component: ltm pool
+        name: "/{{ part }}/web"
+        provider: "{{ bigip }}"
+      register: shell
+
+    - name: Check the driver reads
+      ansible.builtin.assert:
+        that:
+          - rest.status == 200
+          - rest.json.loadBalancingMode == 'least-connections-member'
+          - rest.json.membersReference['items'] | length == 2
+          - shell.entries | length == 1
+          - shell.text is search('least-connections-member')
+
     - name: Import the five kinds for the owner shop
       bitwisecook.bigip_control.adopt:
         kind: "{{ item.kind }}"

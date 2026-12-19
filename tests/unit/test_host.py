@@ -9,7 +9,12 @@ import unittest
 from typing import Any
 
 from ansible_collections.bitwisecook.bigip_control.plugins.module_utils import host
-from ansible_collections.bitwisecook.bigip_control.plugins.modules import adopt, facts
+from ansible_collections.bitwisecook.bigip_control.plugins.modules import (
+    adopt,
+    facts,
+    rest_read,
+    tmsh_read,
+)
 from ansible_collections.bitwisecook.bigip_control.tests.fixture_driver import Replay
 from bigip_control import Adaptor, Profile, Providers
 from bigip_control.transport.fixture import FixtureDevice
@@ -200,6 +205,40 @@ class AdoptTest(unittest.TestCase):
             self.assertIsNone(gone["claims"][0]["claim"])
         self.assertEqual(device.commits, 1)
         self.assertEqual(device.ratio(POOL, WEB1), 5)
+
+
+class DriverReadTest(unittest.TestCase):
+    def test_a_rest_read_sends_one_get_of_a_catalogued_route(self) -> None:
+        driver = replay()
+        result = rest_read.read({"provider": {}, "route": "/mgmt/tm/ltm/pool/{resource-id}",
+                                 "parameters": ["~P~web"], "query": {}}, driver)
+        self.assertEqual((result["status"], result["json"]["name"]), (200, "web"))
+        self.assertEqual(driver.log, [("GET", "/mgmt/tm/ltm/pool/~P~web")])
+        with self.assertRaises(host.Failure):
+            rest_read.read({"provider": {}, "route": "/mgmt/tm/ltm/pool/{nothing}",
+                            "parameters": ["x"], "query": {}}, driver)
+        with self.assertRaises(host.Failure) as missing:
+            rest_read.read({"provider": {}, "route": "/mgmt/tm/ltm/pool/{resource-id}",
+                            "parameters": ["~P~gone"], "query": {}}, driver)
+        self.assertEqual(missing.exception.result["status"], 404)
+        self.assertEqual(len(driver.log), 2)
+
+    def test_a_tmsh_read_gives_the_text_and_the_objects(self) -> None:
+        from unittest import mock
+
+        from bigip_control.driver import tmsh
+
+        output = tmsh.Output("ltm pool /P/web {\n    load-balancing-mode round-robin\n}\n",
+                             ("deprecated",), (),
+                             (tmsh.Entry("ltm pool", "/P/web", "load-balancing-mode round-robin",
+                                         (("load-balancing-mode", "round-robin"),)),))
+        with mock.patch.object(tmsh, "read", return_value=output) as read:
+            result = tmsh_read.read({"provider": {}, "component": "ltm pool", "name": "/P/web",
+                                     "action": "list"}, replay())
+        query = read.call_args.args[1]
+        self.assertEqual((query.component, query.name), ("ltm pool", "/P/web"))
+        self.assertEqual(result["entries"][0]["settings"], [["load-balancing-mode", "round-robin"]])
+        self.assertEqual(result["tmsh_warnings"], ["deprecated"])
 
 
 class KindModuleTest(unittest.TestCase):
