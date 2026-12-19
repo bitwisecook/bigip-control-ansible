@@ -23,15 +23,14 @@ from typing import Any
 from ansible.module_utils.basic import AnsibleModule
 
 try:
-    from bigip_control import Adaptor, Profile, Providers
-    from bigip_control.driver.rest import Response
+    from bigip_control import Adaptor, Connection, Providers, RestDriver
     from bigip_control.errors import BigipError, InDoubtError
-    from bigip_control.transport import Request, RestDriver
+    from bigip_control.transport import Exchange, Request, Response
 
     HAS_LIBRARY = True
 except ImportError:  # pragma: no cover - the module reports it
     HAS_LIBRARY = False
-    RestDriver = object  # type: ignore[assignment,misc]
+    Exchange = object  # type: ignore[assignment,misc]
 
 #: The authority of the device in the adaptor of a task.
 AUTHORITY = "device"
@@ -61,8 +60,9 @@ PROVIDER = {
 INTERNAL = {"_bigip_task": {"type": "str"}}
 
 
-class HttpsDriver(RestDriver):
-    """iControl REST over HTTPS with the standard library, with basic authentication."""
+class HttpsDriver(Exchange):
+    """The exchange of the collection: iControl REST over HTTPS with the standard library, with
+    basic authentication."""
 
     def __init__(
         self,
@@ -108,8 +108,8 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def driver_of(provider: dict[str, Any]) -> RestDriver:
-    """The driver of the provider: the class that ``driver`` names, or the HTTPS client."""
+def driver_of(provider: dict[str, Any]) -> Exchange:
+    """The exchange of the provider: the class that ``driver`` names, or the HTTPS client."""
     name = provider.get("driver")
     if not name:
         return HttpsDriver(**provider)
@@ -118,11 +118,11 @@ def driver_of(provider: dict[str, Any]) -> RestDriver:
     return cls(**provider)
 
 
-def open_device(provider: dict[str, Any], driver: RestDriver | None = None) -> tuple[Any, Any]:
+def open_device(provider: dict[str, Any], driver: Exchange | None = None) -> tuple[Any, Any]:
     """The adaptor and the device of a provider, with the journal in its folder."""
     os.makedirs(provider["journal"], exist_ok=True)
     adaptor = Adaptor.open(
-        {AUTHORITY: Profile.rest(driver or driver_of(provider))},
+        {AUTHORITY: RestDriver(Connection.exchange(driver or driver_of(provider)))},
         providers=Providers.journal(provider["journal"]),
     )
     return adaptor, adaptor.device(AUTHORITY)
@@ -249,7 +249,7 @@ def converge(
     parts: dict[str, list[dict[str, Any]]],
     *,
     check: bool,
-    driver: RestDriver | None = None,
+    driver: Exchange | None = None,
 ) -> dict[str, Any]:
     """Makes one object have the fields that the task gives, or deletes it.
 

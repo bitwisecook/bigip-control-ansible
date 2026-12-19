@@ -16,7 +16,7 @@ from ansible_collections.bitwisecook.bigip_control.plugins.modules import (
     tmsh_read,
 )
 from ansible_collections.bitwisecook.bigip_control.tests.fixture_driver import Replay
-from bigip_control import Adaptor, Profile, Providers
+from bigip_control import Adaptor, Connection, Providers, RestDriver
 from bigip_control.transport.fixture import FixtureDevice
 
 POOL = "/P/checkout"
@@ -72,7 +72,7 @@ class ReadTest(unittest.TestCase):
 
 def binding_preview(device: FixtureDevice, ratio: int) -> dict[str, Any]:
     """The preview of the same change, made with the binding."""
-    adaptor = Adaptor.open({host.AUTHORITY: Profile.rest(device)}, providers=Providers.in_memory())
+    adaptor = Adaptor.open({host.AUTHORITY: RestDriver(Connection.fixture(device))}, providers=Providers.in_memory())
     east = adaptor.device(host.AUTHORITY)
     key = east.key("ltm/pool", POOL)
     tx = east.transaction()

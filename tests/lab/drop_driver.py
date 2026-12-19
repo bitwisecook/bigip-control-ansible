@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""A driver for the lab test: the HTTPS client of the collection, which logs each request and
+"""An exchange for the lab test: the HTTPS client of the collection, which logs each request and
 drops the reply of the first commit of a REST transaction after the device received it."""
 
 from __future__ import annotations
@@ -7,8 +7,7 @@ from __future__ import annotations
 import os
 
 from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import HttpsDriver
-from bigip_control.driver.rest import Response
-from bigip_control.transport import Request
+from bigip_control.transport import Request, Response
 
 
 class DropCommitOnce(HttpsDriver):

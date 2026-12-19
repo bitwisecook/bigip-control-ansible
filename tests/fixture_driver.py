@@ -8,13 +8,12 @@ import json
 import os
 from typing import Any
 
-from bigip_control.driver.rest import Response
-from bigip_control.transport import Request, RestDriver
+from bigip_control.transport import Exchange, Request, Response
 
 FIXTURE = os.path.join(os.path.dirname(__file__), "unit", "fixtures", "five-kinds.json")
 
 
-class Replay(RestDriver):
+class Replay(Exchange):
     """The replies of the five kinds."""
 
     def __init__(self, replies: dict[str, Any] | None = None, **_: object) -> None:

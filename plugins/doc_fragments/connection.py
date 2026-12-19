@@ -63,7 +63,7 @@ options:
         default: on-recovery
       driver:
         description:
-          - "The import path of a C(bigip_control.transport.RestDriver) class, such as V(mypackage.drivers.Session), to use instead of the HTTPS client of the collection."
+          - "The import path of a C(bigip_control.transport.Exchange) class, such as V(mypackage.drivers.Session), to use instead of the HTTPS client of the collection."
           - "The class takes the provider as its keyword arguments."
         type: str
 notes:
