@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: MIT
+# The modules in ansible-playbook, on the replies of the five kinds. Run with run-playbook.sh.
+- name: Read and preview the five kinds
+  hosts: localhost
+  gather_facts: false
+  vars:
+    bigip:
+      server: fixture
+      user: admin
+      password: dummy
+      journal: "{{ journal }}"
+      driver: fixture_driver.Replay
+  tasks:
+    - name: Read each kind
+      bitwisecook.bigip_control.facts:
+        kind: "{{ item.kind }}"
+        name: "{{ item.name }}"
+        provider: "{{ bigip }}"
+      loop:
+        - {kind: ltm/virtual, name: /P/vs}
+        - {kind: ltm/pool, name: /P/web}
+        - {kind: ltm/node, name: /P/web1}
+        - {kind: ltm/node, name: /P/web2}
+        - {kind: ltm/rule, name: /P/r}
+      register: read
+
+    - name: Check the facts
+      ansible.builtin.assert:
+        that:
+          - read.results | length == 5
+          - read.results[0].ansible_facts.bigip_control.objects[0].fields.description == 'the shop'
+          - read.results[1].ansible_facts.bigip_control.objects[0].fields['load-balancing-mode'] == 'least-connections-member'
+          - read.results[4].ansible_facts.bigip_control.objects[0].fields.code is search('pool /P/web')
+
+    - name: Preview a change of a member ratio
+      bitwisecook.bigip_control.ltm_pool:
+        name: /P/web
+        members:
+          - name: /P/web1:443
+            ratio: 4
+        provider: "{{ bigip }}"
+      check_mode: true
+      diff: true
+      register: preview
+
+    - name: Check the preview
+      ansible.builtin.assert:
+        that:
+          - preview is changed
+          - preview.run is not defined
+          - preview.preview.differences | length == 1
+          - preview.diff.after is search('ratio')
+
+    - name: Preview a value that the device has already
+      bitwisecook.bigip_control.object:
+        kind: ltm/node
+        name: /P/web2
+        fields:
+          description: second node
+        provider: "{{ bigip }}"
+      check_mode: true
+      register: same
+
+    - name: Check that nothing changes
+      ansible.builtin.assert:
+        that:
+          - same is not changed

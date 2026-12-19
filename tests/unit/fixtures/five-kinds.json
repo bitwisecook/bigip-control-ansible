@@ -1,0 +1,91 @@
+{
+  "_comment": "The REST replies of the five kinds, the same synthetic objects as the equivalence fixture of bigip-control-rs.",
+  "replies": {
+    "/mgmt/tm/ltm/node/~P~web1": {
+      "address": "10.0.0.1",
+      "fullPath": "/P/web1",
+      "generation": 3,
+      "monitor": "default",
+      "name": "web1",
+      "ratio": 1,
+      "session": "user-enabled",
+      "state": "unchecked"
+    },
+    "/mgmt/tm/ltm/node/~P~web2": {
+      "address": "10.0.0.2%2",
+      "description": "second node",
+      "fullPath": "/P/web2",
+      "generation": 4,
+      "monitor": "default",
+      "name": "web2",
+      "ratio": 4
+    },
+    "/mgmt/tm/ltm/pool/~P~web": {
+      "fullPath": "/P/web",
+      "generation": 8,
+      "loadBalancingMode": "least-connections-member",
+      "membersReference": {
+        "isSubcollection": true,
+        "items": [
+          {
+            "address": "10.0.0.1",
+            "fullPath": "/P/web1:443",
+            "generation": 9,
+            "kind": "tm:ltm:pool:members:membersstate",
+            "monitor": "default",
+            "name": "web1:443",
+            "partition": "P",
+            "priorityGroup": 0,
+            "ratio": 1,
+            "session": "monitor-enabled",
+            "state": "checking"
+          },
+          {
+            "address": "10.0.0.2%2",
+            "fullPath": "/P/web2:8443",
+            "generation": 9,
+            "kind": "tm:ltm:pool:members:membersstate",
+            "monitor": "default",
+            "name": "web2:8443",
+            "partition": "P",
+            "priorityGroup": 0,
+            "ratio": 3,
+            "session": "user-enabled",
+            "state": "checking"
+          }
+        ],
+        "link": "https://localhost/mgmt/tm/ltm/pool/~P~web/members"
+      },
+      "monitor": "min 1 of { /Common/http /Common/tcp } ",
+      "name": "web"
+    },
+    "/mgmt/tm/ltm/rule/~P~r": {
+      "apiAnonymous": "when HTTP_REQUEST {\n    pool /P/web\n}",
+      "fullPath": "/P/r",
+      "generation": 2,
+      "name": "r"
+    },
+    "/mgmt/tm/ltm/virtual/~P~vs": {
+      "description": "the shop",
+      "destination": "/P/10.0.0.10:443",
+      "disabled": true,
+      "fullPath": "/P/vs",
+      "generation": 10,
+      "ipProtocol": "tcp",
+      "name": "vs",
+      "policiesReference": {
+        "isSubcollection": true,
+        "link": "https://localhost/mgmt/tm/ltm/virtual/~P~vs/policies"
+      },
+      "pool": "/P/web",
+      "rules": [
+        "/P/r"
+      ],
+      "source": "0.0.0.0/0",
+      "vlans": [
+        "/Common/internal"
+      ],
+      "vlansEnabled": true
+    }
+  }
+}

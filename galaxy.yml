@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+namespace: bitwisecook
+name: bigip_control
+version: 0.1.0
+readme: README.md
+authors:
+  - bitwisecook
+description: >-
+  Read, preview and change BIG-IP objects through the bigip-control library,
+  with check mode, diff mode and a run that a later task finds again.
+license:
+  - MIT
+tags:
+  - bigip
+  - networking
+dependencies: {}
+build_ignore:
+  - tests/output
+  - .venv

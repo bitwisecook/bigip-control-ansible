@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: MIT
+"""The connection options of every module of the collection."""
+
+from __future__ import annotations
+
+
+class ModuleDocFragment:
+    DOCUMENTATION = r"""
+options:
+  provider:
+    description:
+      - "The device and the journal."
+    type: dict
+    required: true
+    suboptions:
+      server:
+        description:
+          - "The host name or the address of the device."
+        type: str
+        required: true
+      server_port:
+        description:
+          - "The HTTPS port of iControl REST."
+        type: int
+        default: 443
+      user:
+        description:
+          - "The account."
+        type: str
+        required: true
+      password:
+        description:
+          - "The password of the account."
+        type: str
+        required: true
+      validate_certs:
+        description:
+          - "Verify the certificate of the device. The library sends a secret only through a connection that does."
+        type: bool
+        default: true
+      timeout:
+        description:
+          - "The limit of one request, in seconds."
+        type: int
+        default: 60
+      journal:
+        description:
+          - "The folder of the journal, on the host that runs the module."
+          - "A later task finds a run that was in doubt through this folder. Keep it, and give every task the same folder."
+        type: path
+        required: true
+      driver:
+        description:
+          - "The import path of a C(bigip_control.transport.RestDriver) class, such as V(mypackage.drivers.Session), to use instead of the HTTPS client of the collection."
+          - "The class takes the provider as its keyword arguments."
+        type: str
+notes:
+  - "The module sends a change only through the one write path of the library: it reads, previews, qualifies and commits in one run."
+  - "If the result of a change is not known, the task fails with the ID of the run, and it never sends the change again. The next task with the same play, host and name gets the outcome of that run first."
+  - "The module runs on the host that runs it, usually C(localhost), with the C(bigip_control) Python package."
+requirements:
+  - "bigip_control"
+"""

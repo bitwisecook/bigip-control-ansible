@@ -1,0 +1,166 @@
+# SPDX-License-Identifier: MIT
+"""The runtime of the modules on fixtures: reads of the five kinds, a preview that is the
+preview of the library, a change, and a change whose reply is lost."""
+
+from __future__ import annotations
+
+import tempfile
+import unittest
+from typing import Any
+
+from ansible_collections.bitwisecook.bigip_control.plugins.module_utils import host
+from ansible_collections.bitwisecook.bigip_control.plugins.modules import facts
+from ansible_collections.bitwisecook.bigip_control.tests.fixture_driver import Replay
+from bigip_control import Adaptor, Profile, Providers
+from bigip_control.transport.fixture import FixtureDevice
+
+POOL = "/P/checkout"
+WEB1 = "/P/web1:8443"
+WEB2 = "/P/web2:8443"
+
+
+def replay() -> Replay:
+    return Replay()
+
+
+def params(journal: str, **extra: Any) -> dict[str, Any]:
+    provider = {"server": "fixture", "user": "admin", "password": "dummy", "journal": journal,
+                "timeout": 30}
+    return {"provider": provider, **extra}
+
+
+def pool_fixture() -> FixtureDevice:
+    return FixtureDevice.with_pool(POOL, [(WEB1, 2), (WEB2, 1)])
+
+
+class ReadTest(unittest.TestCase):
+    def test_the_five_kinds_read_as_facts(self) -> None:
+        driver = replay()
+        with tempfile.TemporaryDirectory() as journal:
+            got = {}
+            for kind, name in [
+                ("ltm/virtual", "/P/vs"),
+                ("ltm/pool", "/P/web"),
+                ("ltm/node", "/P/web1"),
+                ("ltm/node", "/P/web2"),
+                ("ltm/rule", "/P/r"),
+            ]:
+                result = facts.read(params(journal, kind=kind, name=name), driver)
+                [entry] = result["ansible_facts"]["bigip_control"]["objects"]
+                self.assertEqual((entry["kind"], entry["name"], entry["presence"]),
+                                 (kind, name, "present"))
+                got[name] = entry["fields"]
+        self.assertEqual(got["/P/vs"]["description"], "the shop")
+        self.assertEqual(got["/P/vs"]["default-pool"], "/P/web")
+        self.assertEqual(got["/P/web"]["load-balancing-mode"], "least-connections-member")
+        members = {m["name"]: m for m in got["/P/web"]["parts"]["ltm/pool/members"]}
+        self.assertEqual(members["/P/web2:8443"]["ratio"], 3)
+        self.assertEqual(got["/P/web2"]["description"], "second node")
+        self.assertIn("pool /P/web", got["/P/r"]["code"])
+
+    def test_an_object_that_is_not_there_is_absent(self) -> None:
+        with tempfile.TemporaryDirectory() as journal:
+            result = facts.read(params(journal, kind="ltm/pool", name="/P/gone"), replay())
+        [entry] = result["ansible_facts"]["bigip_control"]["objects"]
+        self.assertEqual(entry["presence"], "absent")
+
+
+def binding_preview(device: FixtureDevice, ratio: int) -> dict[str, Any]:
+    """The preview of the same change, made with the binding."""
+    adaptor = Adaptor.open({host.AUTHORITY: Profile.rest(device)}, providers=Providers.in_memory())
+    east = adaptor.device(host.AUTHORITY)
+    key = east.key("ltm/pool", POOL)
+    tx = east.transaction()
+    tx.converge(key, {}, managed=[])
+    tx.set(key, ["members", WEB1, "ratio"], ratio)
+    tx.load()
+    return tx.preview().as_dict()
+
+
+def member_ratio(ratio: int) -> dict[str, list[dict[str, Any]]]:
+    return {"ltm/pool/members": [{"name": WEB1, "ratio": ratio}]}
+
+
+class WriteTest(unittest.TestCase):
+    def test_check_mode_gives_the_preview_of_the_binding_and_sends_nothing(self) -> None:
+        device = pool_fixture()
+        expected = binding_preview(device, 5)
+        with tempfile.TemporaryDirectory() as journal:
+            result = host.converge(params(journal, name=POOL, state="present"), "ltm/pool", {},
+                                   member_ratio(5), check=True, driver=device)
+        self.assertTrue(result["changed"])
+        self.assertEqual(result["preview"], expected)
+        self.assertEqual(device.commits, 0)
+        self.assertEqual(device.ratio(POOL, WEB1), 2)
+        self.assertIn('"ratio": 5', result["diff"]["after"])
+        self.assertNotEqual(result["diff"]["after"], result["diff"]["before"])
+
+    def test_a_member_that_is_not_there_is_a_blocker_of_the_library(self) -> None:
+        device = pool_fixture()
+        with tempfile.TemporaryDirectory() as journal:
+            with self.assertRaises(host.Failure) as blocked:
+                host.converge(params(journal, name=POOL), "ltm/pool", {},
+                              {"ltm/pool/members": [{"name": "/P/web3:80", "ratio": 2}]},
+                              check=True, driver=device)
+        self.assertEqual(blocked.exception.result["code"], "bigip.units.field")
+        self.assertEqual(device.commits, 0)
+
+    def test_a_change_commits_once_and_a_second_run_changes_nothing(self) -> None:
+        device = pool_fixture()
+        with tempfile.TemporaryDirectory() as journal:
+            first = host.converge(params(journal, name=POOL, _bigip_task="p\nh\nt"), "ltm/pool",
+                                  {}, member_ratio(5), check=False, driver=device)
+            self.assertTrue(first["changed"])
+            self.assertTrue(first["run"])
+            self.assertEqual(device.ratio(POOL, WEB1), 5)
+            second = host.converge(params(journal, name=POOL, _bigip_task="p\nh\nt"), "ltm/pool",
+                                   {}, member_ratio(5), check=False, driver=device)
+        self.assertFalse(second["changed"])
+        self.assertEqual(device.commits, 1)
+
+    def test_a_lost_reply_fails_with_the_run_and_the_next_task_sends_nothing_again(self) -> None:
+        device = pool_fixture()
+        task = "play\nlocalhost\nset the ratio"
+        with tempfile.TemporaryDirectory() as journal:
+            device.fault("PATCH", "/mgmt/tm/transaction/", True)
+            with self.assertRaises(host.Failure) as doubt:
+                host.converge(params(journal, name=POOL, _bigip_task=task), "ltm/pool", {},
+                              member_ratio(5), check=False, driver=device)
+            run = doubt.exception.result["run"]
+            self.assertIn(run, doubt.exception.result["msg"])
+            self.assertEqual(device.commits, 1)
+            self.assertEqual(host.Tasks(journal).get(task), run)
+            # The next run of the same task, in a new adaptor.
+            again = host.converge(params(journal, name=POOL, _bigip_task=task), "ltm/pool", {},
+                                  member_ratio(5), check=False, driver=device)
+            self.assertEqual(again["earlier"], {"run": run, "committed": True})
+            self.assertFalse(again["changed"])
+            self.assertIsNone(host.Tasks(journal).get(task))
+        self.assertEqual(device.commits, 1)
+        self.assertEqual(device.ratio(POOL, WEB1), 5)
+
+    def test_the_request_id_is_the_task_and_the_plan(self) -> None:
+        self.assertEqual(host.request_id("t", "d"), host.request_id("t", "d"))
+        self.assertNotEqual(host.request_id("t", "d"), host.request_id("t", "e"))
+        self.assertNotEqual(host.request_id("t", "d"), host.request_id("u", "d"))
+
+
+class KindModuleTest(unittest.TestCase):
+    def test_the_options_of_a_task_become_catalogue_fields_and_parts(self) -> None:
+        from ansible_collections.bitwisecook.bigip_control.plugins.modules import ltm_pool
+
+        module = host.KindModule(ltm_pool.KIND, ltm_pool.VERSION, ltm_pool.OPTIONS)
+        desired, parts = module.desired({
+            "load_balancing_mode": "round-robin",
+            "description": None,
+            "members": [{"name": WEB1, "ratio": 4, "priority_group": None}],
+        })
+        self.assertEqual(desired, {"load-balancing-mode": "round-robin"})
+        self.assertEqual(parts, {"ltm/pool/members": [{"name": WEB1, "ratio": 4}]})
+        spec = module.argument_spec()
+        self.assertTrue(spec["provider"]["options"]["password"]["no_log"])
+        self.assertEqual(spec["members"]["elements"], "dict")
+
+
+if __name__ == "__main__":
+    unittest.main()
