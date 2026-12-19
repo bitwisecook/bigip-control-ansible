@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: MIT
+# The lab test of step 13: read, import and preview the five kinds on a device, then drop the
+# reply of a commit and check that the next run of the task resolves it and sends nothing
+# again. run-lab.sh makes the objects, the account and the variables.
+- name: The five kinds on a lab device
+  hosts: localhost
+  gather_facts: false
+  vars:
+    part: "{{ partition }}"
+    bigip:
+      server: "{{ lab_server }}"
+      server_port: "{{ lab_port | int }}"
+      user: "{{ lab_user }}"
+      password: "{{ lab_password }}"
+      validate_certs: false
+      journal: "{{ journal }}"
+      driver: drop_driver.DropCommitOnce
+    shop: "{{ bigip | combine({'owner': 'shop'}) }}"
+  tasks:
+    - name: Read each kind
+      bitwisecook.bigip_control.facts:
+        kind: "{{ item.kind }}"
+        name: "/{{ part }}/{{ item.name }}"
+        provider: "{{ bigip }}"
+      loop:
+        - {kind: ltm/virtual, name: vs}
+        - {kind: ltm/pool, name: web}
+        - {kind: ltm/node, name: web1}
+        - {kind: ltm/rule, name: r}
+      register: read
+
+    - name: Check the facts
+      ansible.builtin.assert:
+        that:
+          - read.results | map(attribute='ansible_facts.bigip_control.objects') | map('first') | map(attribute='presence') | list == ['present'] * 4
+          - read.results[1].ansible_facts.bigip_control.objects[0].fields['load-balancing-mode'] == 'least-connections-member'
+
+    - name: Import the five kinds for the owner shop
+      bitwisecook.bigip_control.adopt:
+        kind: "{{ item.kind }}"
+        names: "{{ item.names }}"
+        approval: LAB-13
+        provider: "{{ shop }}"
+      loop:
+        - {kind: ltm/virtual, names: ["/{{ part }}/vs"]}
+        - {kind: ltm/pool, names: ["/{{ part }}/web"]}
+        - {kind: ltm/node, names: ["/{{ part }}/web1", "/{{ part }}/web2"]}
+        - {kind: ltm/rule, names: ["/{{ part }}/r"]}
+      register: imported
+      environment:
+        BIGIP_DRIVER_LOG: "{{ logs }}/import.log"
+
+    - name: Preview a ratio change without the owner
+      bitwisecook.bigip_control.ltm_pool:
+        name: "/{{ part }}/web"
+        members: [{name: "/{{ part }}/web1:80", ratio: 7}]
+        provider: "{{ bigip }}"
+      check_mode: true
+      register: other
+      ignore_errors: true
+
+    - name: Preview the ratio change for the owner
+      bitwisecook.bigip_control.ltm_pool:
+        name: "/{{ part }}/web"
+        members: [{name: "/{{ part }}/web1:80", ratio: 7}]
+        provider: "{{ shop }}"
+      check_mode: true
+      diff: true
+      register: preview
+      environment:
+        BIGIP_DRIVER_LOG: "{{ logs }}/preview.log"
+
+    - name: Set the ratio of web1
+      bitwisecook.bigip_control.ltm_pool:
+        name: "/{{ part }}/web"
+        members: [{name: "/{{ part }}/web1:80", ratio: 7}]
+        provider: "{{ shop }}"
+      register: first
+      ignore_errors: true
+      environment:
+        BIGIP_DRIVER_LOG: "{{ logs }}/first.log"
+        BIGIP_DROP_MARKER: "{{ logs }}/dropped"
+
+    - name: Set the ratio of web1
+      bitwisecook.bigip_control.ltm_pool:
+        name: "/{{ part }}/web"
+        members: [{name: "/{{ part }}/web1:80", ratio: 7}]
+        provider: "{{ shop }}"
+      register: second
+      environment:
+        BIGIP_DRIVER_LOG: "{{ logs }}/second.log"
+        BIGIP_DROP_MARKER: "{{ logs }}/dropped"
+
+    - name: Read the pool after the change
+      bitwisecook.bigip_control.facts:
+        kind: ltm/pool
+        name: "/{{ part }}/web"
+        provider: "{{ bigip }}"
+      register: after
+
+    - name: Relinquish the five kinds
+      bitwisecook.bigip_control.adopt:
+        kind: "{{ item.kind }}"
+        names: "{{ item.names }}"
+        approval: LAB-13
+        state: absent
+        provider: "{{ shop }}"
+      loop:
+        - {kind: ltm/virtual, names: ["/{{ part }}/vs"]}
+        - {kind: ltm/pool, names: ["/{{ part }}/web"]}
+        - {kind: ltm/node, names: ["/{{ part }}/web1", "/{{ part }}/web2"]}
+        - {kind: ltm/rule, names: ["/{{ part }}/r"]}
+      register: relinquished
+
+    - name: Keep the results
+      ansible.builtin.copy:
+        dest: "{{ logs }}/results.json"
+        content: "{{ {'imported': imported.results | map(attribute='changed') | list, 'other': {'failed': other.failed | default(false), 'code': other.code | default('')}, 'preview': {'changed': preview.changed, 'differences': preview.preview.differences, 'diff': preview.diff | default({})}, 'first': {'failed': first.failed | default(false), 'changed': first.changed | default(false), 'run': first.run | default(''), 'code': first.code | default(''), 'msg': first.msg | default('')}, 'second': {'changed': second.changed, 'earlier': second.earlier | default({}), 'run': second.run | default('')}, 'after': after.ansible_facts.bigip_control.objects[0].fields.parts, 'relinquished': relinquished.results | map(attribute='changed') | list} | to_nice_json }}"
+        mode: "0600"
+
+    - name: Check the import, the preview and the lost reply
+      ansible.builtin.assert:
+        that:
+          - imported.results | map(attribute='changed') | list == [true, true, true, true]
+          - other is failed and other.code == 'bigip.ownership.other'
+          - preview is changed
+          - second.earlier is defined
+          - second.earlier.committed
+          - second is not changed
+          - relinquished.results | map(attribute='changed') | list == [true, true, true, true]
