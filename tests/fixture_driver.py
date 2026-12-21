@@ -31,3 +31,144 @@ class Replay(Exchange):
             return Response(200, (("Content-Type", "application/json"),), body)
         body = json.dumps({"code": 404, "message": "not found"}).encode()
         return Response(404, (("Content-Type", "application/json"),), body)
+
+
+DO = "/mgmt/shared/declarative-onboarding"
+
+
+class BaselineExchange(Exchange):
+    verifies_tls = True
+
+    def __init__(self, **_: object) -> None:
+        self.writes = []
+        self.reads = []
+
+    def send(self, request: Request) -> Response:
+        if request.method == "POST" and request.target == "/mgmt/tm/util/bash":
+            arguments = json.loads(request.content)["utilCmdArgs"]
+            if "list sys provision ltm all-properties" in arguments:
+                output = "sys provision ltm {\n level minimum\n}\n"
+            elif "show /sys mcp-state" in arguments:
+                output = "Sys::mcpd State:\nRunning Phase    running\n"
+            elif "show /sys ready field-fmt" in arguments:
+                output = "sys bigip-ready {\n provision-ready yes\n}\n"
+            else:
+                self.writes.append(request.target)
+                self.fail("unexpected shell command", request)
+            self.reads.append("provisioning")
+            return self.reply({"kind": "tm:util:bash:runstate", "commandResult": output + "\n__bigip_shell_status=0\n"})
+        if request.method != "GET":
+            self.writes.append(request.target)
+            self.fail("unexpected write", request)
+        self.reads.append(request.target)
+        if request.target == "/mgmt/tm/cm/device":
+            return self.reply({"items": [{"selfDevice": True, "machineId": "fixture"}]})
+        if request.target == DO + "/info":
+            return self.reply([{"version": "1.49.0", "schemaMinimum": "1.0.0", "schemaCurrent": "1.49.0"}])
+        if request.target == DO + "?statusCodes=experimental" or request.target == DO + "/task":
+            return self.reply([])
+        if request.target == DO + "/inspect":
+            return self.reply([{"result": {"status": "OK", "code": 200}, "declaration": {
+                "class": "DO", "declaration": {"class": "Device", "schemaVersion": "1.9.0", "Common": {"class": "Tenant"}}
+            }}])
+        if request.target == "/mgmt/tm/sys/license":
+            entries = {
+                "licensedVersion": {"description": "21.1.0"},
+                "platformId": {"description": "Z100k"},
+                "registrationKey": {"description": "fixture-registration"},
+            }
+            return self.reply({"entries": {
+                "https://localhost/mgmt/tm/sys/license/0": {"nestedStats": {"entries": entries}},
+            }})
+        if request.target == "/mgmt/tm/sys/version":
+            return self.reply({"entries": {"version": {"nestedStats": {"entries": {
+                "Version": {"description": "21.1.0.4"}, "Build": {"description": "0.0.3"},
+            }}}}})
+        self.fail("unexpected read", request)
+
+    @staticmethod
+    def reply(body):
+        return Response(200, (), json.dumps(body).encode())
+
+    @staticmethod
+    def fail(message, request):
+        raise AssertionError(f"{message}: {request.method} {request.target}")
+
+
+class ClassicIAppExchange(BaselineExchange):
+    """A present or absent classic iApp service, with no allowed mutations."""
+
+    def __init__(self, exists=True, **kwargs):
+        super().__init__(**kwargs)
+        self.exists = exists
+
+    def send(self, request):
+        if (request.method, request.target) == ("GET", "/mgmt/tm/sys/application/service/~P~shop.app~shop"):
+            if not self.exists:
+                return Response(404, (), b'{"code":404}')
+            return self.reply({
+                "fullPath": "/P/shop.app/shop", "generation": 7, "template": "/P/web",
+                "strictUpdates": "enabled", "variables": [{"value": "private-iapp-fixture"}],
+            })
+        return super().send(request)
+
+
+EXTENSION_PACKAGE = "example-worker-1.2.0-0001.noarch"
+EXTENSION_PREDECESSOR = "example-worker-1.1.0-0001.noarch"
+
+
+class ExtensionExchange(BaselineExchange):
+    """An extension inventory that refuses mutating tasks."""
+
+    tasks = "/mgmt/shared/iapp/package-management-tasks"
+    query = "96167cfe-de71-4ef8-93e5-5171510a4d31"
+
+    def __init__(self, installed=False, predecessor=False, **kwargs):
+        super().__init__(**kwargs)
+        self.installed = installed
+        self.predecessor = predecessor
+        self.blocks = []
+
+    def send(self, request):
+        endpoint = (request.method, request.target)
+        if endpoint == ("POST", self.tasks):
+            if json.loads(request.content) != {"operation": "QUERY"}:
+                self.writes.append(request.target)
+                self.fail("unexpected package mutation", request)
+            return self.reply({"operation": "QUERY", "id": self.query, "status": "CREATED"})
+        if endpoint == ("GET", self.tasks + "/" + self.query):
+            entries = [{
+                "name": "example-worker", "version": "1.2.0", "release": "0001",
+                "arch": "noarch", "packageName": EXTENSION_PACKAGE,
+            }] if self.installed else []
+            if self.predecessor:
+                entries.append({
+                    "name": "example-worker", "version": "1.1.0", "release": "0001",
+                    "arch": "noarch", "packageName": EXTENSION_PREDECESSOR,
+                })
+            return self.reply({"operation": "QUERY", "id": self.query, "status": "FINISHED", "queryResponse": entries})
+        if endpoint == ("GET", "/mgmt/shared/iapp/blocks"):
+            return self.reply({"items": self.blocks})
+        return super().send(request)
+
+
+class ExtensionUpgradeExchange(ExtensionExchange):
+    """An installed predecessor for a check-mode upgrade play."""
+
+    def __init__(self, **kwargs):
+        super().__init__(predecessor=True, **kwargs)
+
+
+class StageExchange(Exchange):
+    """Native fixture for a management endpoint in an estate stage."""
+
+    verifies_tls = True
+
+    def __init__(self, **_: object) -> None:
+        from bigip_control.transport.fixture import FixtureDevice
+
+        self.device = FixtureDevice.with_pool("/P/shared", [])
+        self.device.add_user("admin", "bash", "all-partitions", "admin")
+
+    def send(self, request: Request) -> Response:
+        return self.device.send(request)

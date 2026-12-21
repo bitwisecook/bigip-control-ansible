@@ -1,0 +1,321 @@
+#!/usr/bin/python
+# SPDX-License-Identifier: MIT
+
+from __future__ import annotations
+
+DOCUMENTATION = r"""
+module: onboarding
+short_description: Plan or apply a BIG-IP device baseline change
+description:
+  - Changes module provisioning, deploys a Declarative Onboarding declaration, manages an extension package, or replaces an expired management password.
+  - Uses the device baseline transaction and its durable journal.
+  - Check mode previews the device-wide effects.
+version_added: "0.1.0"
+author:
+  - bigip-control
+extends_documentation_fragment:
+  - bitwisecook.bigip_control.connection
+attributes:
+  check_mode:
+    support: full
+  diff_mode:
+    support: full
+options:
+  engine:
+    description: Selects native provisioning, Declarative Onboarding, extension management, first-contact password replacement, software installation, or management DNS or NTP.
+    type: str
+    choices: [native, do, extension, first_contact, software, dns, ntp]
+    required: true
+  module:
+    description: Module to provision when O(engine=native).
+    type: str
+  level:
+    description: Provisioning level when O(engine=native).
+    type: str
+    choices: [none, minimum, nominal, dedicated]
+  declaration:
+    description:
+      - A DO device declaration when O(engine=do).
+      - Supply the immutable declaration for O(document_version) with asynchronous submission enabled.
+    type: dict
+  document_version:
+    description:
+      - Version of the DO document when O(engine=do).
+      - Repeating a task with the same version recovers the original run. Give a new version to deploy a new declaration.
+    type: str
+  package_action:
+    description: Extension package operation when O(engine=extension).
+    type: str
+    choices: [install, upgrade, uninstall]
+  package_name:
+    description: Exact extension RPM identity without its C(.rpm) suffix.
+    type: str
+  package_from:
+    description: Exact installed RPM identity expected before an upgrade.
+    type: str
+  package_sha256:
+    description: Expected SHA-256 of the staged RPM for install or upgrade.
+    type: str
+  bootstrap_password:
+    description: Expired password of the configured provider user when O(engine=first_contact).
+    type: str
+  replacement_password:
+    description: Replacement password of the configured provider user when O(engine=first_contact).
+    type: str
+  password_version:
+    description: Immutable version of the password pair when O(engine=first_contact). Keep this version when recovering a run.
+    type: str
+  image:
+    description: Name of the ISO already staged on the device when O(engine=software).
+    type: str
+  image_sha256:
+    description: Reviewed SHA-256 of the staged ISO when O(engine=software).
+    type: str
+  volume:
+    description: Inactive boot volume for the installation when O(engine=software).
+    type: str
+  name_servers:
+    description: Ordered management resolver addresses when O(engine=dns). An empty list clears the field.
+    type: list
+    elements: str
+  search:
+    description: Ordered management search domains when O(engine=dns). An empty list clears the field.
+    type: list
+    elements: str
+  servers:
+    description: Ordered time sources when O(engine=ntp). An empty list clears the field.
+    type: list
+    elements: str
+  accept_irreversible:
+    description: Accepts an irreversible device change shown in the preview.
+    type: bool
+    default: false
+"""
+
+EXAMPLES = r"""
+- name: Preview provisioning on a device
+  bitwisecook.bigip_control.onboarding:
+    provider: "{{ bigip }}"
+    engine: native
+    module: ltm
+    level: nominal
+  check_mode: true
+
+- name: Apply the approved DO baseline
+  bitwisecook.bigip_control.onboarding:
+    provider: "{{ bigip }}"
+    engine: do
+    declaration: "{{ vault_bigip_baseline }}"
+    document_version: site-east-v3
+    accept_irreversible: true
+"""
+
+RETURN = r"""
+preview:
+  description: Preview of device-wide effects, including the footprint of the selected engine.
+  returned: when a new run is planned
+  type: dict
+run:
+  description: Durable ID of the applied change.
+  returned: on submission
+  type: str
+earlier:
+  description: Outcome of an earlier run of the task.
+  returned: when a run is recovered
+  type: dict
+"""
+
+import json
+
+from ansible.module_utils.basic import AnsibleModule
+
+from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import (
+    HAS_LIBRARY,
+    INTERNAL,
+    PROVIDER,
+    Failure,
+    layer_transaction,
+)
+
+if HAS_LIBRARY:
+    from bigip_control.secret import SecretToken
+
+
+def run(params, check, driver=None):
+    password_settings = ("bootstrap_password", "replacement_password", "password_version")
+    software_settings = ("image", "image_sha256", "volume")
+    network_settings = ("name_servers", "search", "servers")
+    if params["engine"] != "software" and any(params.get(option) is not None for option in software_settings):
+        raise Failure("Image settings require the software onboarding engine.")
+    if params["engine"] not in ("dns", "ntp") and any(params.get(option) is not None for option in network_settings):
+        raise Failure("Management lists require the dns or ntp onboarding engine.")
+    if params["engine"] == "first_contact":
+        return first_contact(params, check, driver)
+    if any(params.get(option) is not None for option in password_settings):
+        raise Failure("Password settings require the first_contact onboarding engine.")
+    if params["engine"] == "extension":
+        if any(params.get(option) is not None for option in ("module", "level", "declaration", "document_version")):
+            raise Failure("Extension onboarding takes an exact package identity and action.")
+
+        digest = params.get("package_sha256")
+        if params["package_action"] == "uninstall" and digest is not None:
+            raise Failure("The package_sha256 setting applies to extension installs and upgrades.")
+
+        def draft(device, request_id):
+            if params["package_action"] == "upgrade":
+                return device.extension_upgrade(params["package_from"], params["package_name"], request_id, sha256=digest)
+            return device.extension_package(params["package_action"], params["package_name"], request_id, sha256=digest)
+
+        if params["package_action"] == "upgrade" and not params.get("package_from"):
+            raise Failure("An extension upgrade requires the exact installed identity in package_from.")
+        if params["package_action"] != "upgrade" and params.get("package_from") is not None:
+            raise Failure("The package_from setting applies to extension upgrades.")
+        return layer_transaction(params, "extension", draft, check=check, driver=driver)
+    if any(params.get(option) is not None for option in ("package_action", "package_name", "package_from", "package_sha256")):
+        raise Failure("Package settings require the extension onboarding engine.")
+    if params["engine"] in ("dns", "ntp"):
+        return networking(params, check, driver)
+    if params["engine"] == "software":
+        if any(params.get(option) is not None for option in ("module", "level", "declaration", "document_version")):
+            raise Failure("Software onboarding takes a staged image, its digest and the target volume.")
+        if not all(params.get(option) for option in software_settings):
+            raise Failure("Software onboarding requires image, image_sha256 and volume.")
+        image, digest, volume = params["image"], params["image_sha256"].lower(), params["volume"]
+        return layer_transaction(
+            params,
+            "software",
+            lambda device, request_id: device.software_install(image, digest, volume, request_id),
+            check=check,
+            driver=driver,
+            revision=json.dumps([image, digest, volume]),
+            tmsh=True,
+        )
+    if params["engine"] == "native":
+        return layer_transaction(
+            params,
+            "provisioning",
+            lambda device, request_id: device.provisioning(params["module"], params["level"], request_id),
+            check=check,
+            driver=driver,
+            tmsh=True,
+        )
+
+    document = json.dumps(params["declaration"], sort_keys=True)
+    version = params["document_version"]
+    token = SecretToken("ansible-do-document", version=version)
+
+    def resolve(lookup):
+        if lookup.location == token.secret and lookup.version == version:
+            return document
+        return None
+
+    return layer_transaction(
+        params,
+        "onboarding",
+        lambda device, request_id: device.onboarding(document, token, request_id),
+        check=check,
+        driver=driver,
+        resolver=resolve,
+        revision=version,
+    )
+
+
+def networking(params, check, driver):
+    if any(params.get(option) is not None for option in ("module", "level", "declaration", "document_version")):
+        raise Failure("DNS and NTP onboarding take the selected management lists.")
+    service = params["engine"]
+    fields = {name: params[name] for name in ("name_servers", "search", "servers") if params.get(name) is not None}
+    if service == "dns" and (not fields or "servers" in fields):
+        raise Failure("DNS onboarding needs name_servers or search.")
+    if service == "ntp" and set(fields) != {"servers"}:
+        raise Failure("NTP onboarding needs servers.")
+    return layer_transaction(
+        params,
+        service,
+        lambda device, request_id: device.network_baseline({"service": service, **fields}, request_id),
+        check=check,
+        driver=driver,
+        tmsh=True,
+    )
+
+
+def first_contact(params, check, driver):
+    other_settings = (
+        "module", "level", "declaration", "document_version",
+        "package_action", "package_name", "package_from", "package_sha256",
+    )
+    if any(params.get(option) is not None for option in other_settings):
+        raise Failure("First-contact onboarding takes versioned passwords.")
+    version = params.get("password_version")
+    if not version or not params.get("bootstrap_password") or not params.get("replacement_password"):
+        raise Failure("First-contact onboarding needs the expired password, its replacement and their version.")
+    current = SecretToken("ansible-bootstrap-password", version=version)
+    replacement = SecretToken("ansible-replacement-password", version=version)
+    values = {current.secret: params["bootstrap_password"], replacement.secret: params["replacement_password"]}
+
+    def resolve(lookup):
+        return values.get(lookup.location) if lookup.version == version else None
+
+    return layer_transaction(
+        params,
+        "first_contact",
+        lambda device, request_id: device.first_contact_password(current, replacement, request_id),
+        check=check,
+        driver=driver,
+        resolver=resolve,
+        revision=json.dumps([params["provider"]["user"], version]),
+        first_contact=True,
+    )
+
+
+def main():
+    module = AnsibleModule(
+        argument_spec={
+            "provider": PROVIDER,
+            "engine": {"type": "str", "choices": ["native", "do", "extension", "first_contact", "software", "dns", "ntp"], "required": True},
+            "module": {"type": "str"},
+            "level": {"type": "str", "choices": ["none", "minimum", "nominal", "dedicated"]},
+            "declaration": {"type": "dict", "no_log": True},
+            "document_version": {"type": "str"},
+            "package_action": {"type": "str", "choices": ["install", "upgrade", "uninstall"]},
+            "package_name": {"type": "str"},
+            "package_from": {"type": "str"},
+            "package_sha256": {"type": "str"},
+            "bootstrap_password": {"type": "str", "no_log": True},
+            "replacement_password": {"type": "str", "no_log": True},
+            "password_version": {"type": "str"},
+            "image": {"type": "str"},
+            "image_sha256": {"type": "str"},
+            "volume": {"type": "str"},
+            "name_servers": {"type": "list", "elements": "str"},
+            "search": {"type": "list", "elements": "str"},
+            "servers": {"type": "list", "elements": "str"},
+            "accept_irreversible": {"type": "bool", "default": False},
+            **INTERNAL,
+        },
+        required_if=[
+            ("engine", "native", ["module", "level"]),
+            ("engine", "do", ["declaration", "document_version"]),
+            ("engine", "extension", ["package_action", "package_name"]),
+            ("engine", "first_contact", ["bootstrap_password", "replacement_password", "password_version"]),
+            ("engine", "software", ["image", "image_sha256", "volume"]),
+            ("engine", "ntp", ["servers"]),
+            ("package_action", "upgrade", ["package_from"]),
+        ],
+        mutually_exclusive=[("module", "declaration"), ("module", "document_version"),
+                            ("level", "declaration"), ("level", "document_version")],
+        supports_check_mode=True,
+    )
+    if not HAS_LIBRARY:
+        module.fail_json(msg="The bigip_control Python package is not installed.")
+    try:
+        result = run(module.params, module.check_mode)
+    except Failure as error:
+        module.fail_json(**error.result)
+    if not module._diff:
+        result.pop("diff", None)
+    module.exit_json(**result)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: MIT
+- name: Deploy a native workload on two management authorities
+  hosts: localhost
+  gather_facts: false
+  vars:
+    stage_args: &stage_args
+      release: checkout-r1
+      stage: fleet
+      journal: "{{ journal }}/fleet"
+      placement: {primary: east-a, secondary: west-a}
+      peers:
+        - authority: east-a
+          server: fixture-east
+          user: admin
+          password: dummy
+          driver: fixture_driver.StageExchange
+        - authority: west-a
+          server: fixture-west
+          user: admin
+          password: dummy
+          driver: fixture_driver.StageExchange
+      document: |
+        version: 1
+        application: checkout
+        owner: payments
+        components:
+          primary: {kind: ltm/pool, role: primary, name: /P/east-pool, spec: {load-balancing-mode: ratio-member}}
+          secondary: {kind: ltm/pool, role: secondary, name: /P/west-pool, spec: {load-balancing-mode: ratio-member}}
+  tasks:
+    - name: Preview the stage
+      bitwisecook.bigip_control.workload_stage: *stage_args
+      check_mode: true
+      register: reviewed
+
+    - name: Apply the stage
+      bitwisecook.bigip_control.workload_stage: *stage_args
+      register: applied
+
+    - name: Read the completed stage
+      bitwisecook.bigip_control.workload_stage: *stage_args
+      check_mode: true
+      register: repeated
+
+    - name: Check placement and stage identity
+      ansible.builtin.assert:
+        that:
+          - reviewed.changed
+          - reviewed.preview['east-a'].units[0].footprint == ['/P/east-pool']
+          - reviewed.preview['west-a'].units[0].footprint == ['/P/west-pool']
+          - applied.changed
+          - applied.estate.state == 'committed'
+          - applied.stage_id == reviewed.stage_id
+          - repeated.stage_id == applied.stage_id
+          - repeated.estate.state == 'committed'
+          - not repeated.changed

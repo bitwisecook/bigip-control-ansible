@@ -3,6 +3,8 @@
 An Ansible collection for BIG-IP, on the Python binding of
 [bigip-control](https://github.com/bitwisecook/bigip-control-rs).
 
+- `onboarding` previews and applies device baseline provisioning or Declarative Onboarding.
+- `workload` previews and applies a native workload document, using its owner and placement.
 - `facts` reads the objects of a kind, or one object.
 - `object` manages one object of any kind that the library manages, with the field names of
   the catalogue.
@@ -42,6 +44,242 @@ An Ansible collection for BIG-IP, on the Python binding of
             ratio: 5
         provider: "{{ bigip }}"
 ```
+
+## Running licence status
+
+Use the read-only module to see the running device's licensed version, platform,
+end date and service-check date. Fields the device does not report are null.
+
+```yaml
+- name: Read the running licence status
+  bitwisecook.bigip_control.license_status:
+    provider: "{{ bigip }}"
+  register: licence
+```
+
+## First-contact password replacement
+
+Use `config_sync_group` to read the configured members and exact commit
+revisions from an individual management endpoint. Read each peer
+independently when checking convergence.
+
+```yaml
+- name: Read the device's view of the edge ConfigSync group
+  bitwisecook.bigip_control.config_sync_group:
+    provider: "{{ bigip_connection }}"
+    group: /Common/edge
+  register: edge_config_sync
+```
+
+Use `config_sync` for a reviewed group push after the writer's changes.
+Supply all member endpoints and the exact previous and expected revision
+tuples from the group reads. Check mode previews the peer preconditions.
+Use the same request ID, intent and journal when repeating an uncertain
+task. For other tasks managing those peers, set `provider.authority` to
+the matching ConfigSync authority and use that journal.
+
+```yaml
+- name: Deliver the reviewed edge revision
+  bitwisecook.bigip_control.config_sync:
+    group: /Common/edge
+    writer: edge_a
+    request_id: "edge-{{ release }}"
+    previous: "{{ prior_revision }}"
+    expected: "{{ writer_revision }}"
+    peers: "{{ edge_management_endpoints }}"
+    journal: "{{ bigip_journal }}"
+    accept_receiving_save: true
+```
+
+The onboarding module can replace the provider user's expired management
+password over verified HTTPS. Supply the two passwords from Ansible Vault
+and keep the same version and journal when recovering the task.
+
+```yaml
+- name: Replace the expired management password
+  bitwisecook.bigip_control.onboarding:
+    provider: "{{ bigip }}"
+    engine: first_contact
+    bootstrap_password: "{{ vault_bigip_bootstrap_password }}"
+    replacement_password: "{{ vault_bigip_replacement_password }}"
+    password_version: site-east-bootstrap-v1
+    accept_irreversible: true
+```
+
+Check mode shows the account change. Apply checks the device's expiry response
+before submitting the change. Recovery checks the replacement credential.
+Use the replacement for subsequent management tasks.
+
+## Management DNS and NTP
+
+The onboarding module takes `engine: dns` with `name_servers` or `search`, and
+`engine: ntp` with `servers`. Check mode shows the ordered lists the task would
+change. Empty lists clear the corresponding setting. A change to name resolution
+or time sources requires `accept_irreversible: true`.
+
+## Software image installation
+
+The onboarding module previews installation into an inactive boot volume.
+Set `engine: software`, `image` to an ISO that is already staged on the device,
+`image_sha256` to the reviewed SHA-256, and `volume` to the inactive location.
+Keep the same inputs and journal when recovering the operation. Live submission
+requires a capability record for the device build. Booting the target volume is
+a separate operation.
+
+## Device extension packages
+
+Use the onboarding module with `engine: extension` and an exact RPM identity
+without its `.rpm` suffix.
+
+```yaml
+- name: Install the staged worker extension
+  bitwisecook.bigip_control.onboarding:
+    provider: "{{ bigip }}"
+    engine: extension
+    package_action: install
+    package_name: example-worker-1.2.0-0001.noarch
+    accept_irreversible: true
+```
+
+Install reads the staged RPM from the device's REST downloads directory.
+Set `package_sha256` to the expected SHA-256 of the staged RPM for install or
+upgrade. The device reads the digest again before the package task is sent.
+Upgrade and uninstall require a complete iApps LX catalogue with no workload
+instances while package ownership of blocks is unresolved.
+Use `package_action: uninstall` to remove the exact installed identity.
+To upgrade, set `package_action: upgrade`, set `package_from` to the reviewed
+installed identity and set `package_name` to the staged replacement. Both
+identities must share the RPM name and architecture. Check mode queries the
+installed inventory and shows the device-wide effect.
+
+## Native workload stages
+
+Use `workload_stage` to apply one native document across an ordered set of
+BIG-IP management authorities. A stage shares a durable journal with the
+tasks that manage its devices. Its release and stage names identify an
+immutable request once the journal records it.
+
+```yaml
+- name: Deploy checkout to the edge authorities
+  bitwisecook.bigip_control.workload_stage:
+    release: "{{ checkout_release }}"
+    stage: edge
+    document: "{{ checkout_workload }}"
+    placement: {primary: east-a, secondary: west-a}
+    peers: "{{ checkout_management_endpoints }}"
+    journal: "{{ bigip_journal }}"
+```
+
+Each peer supplies `authority`, `server`, `user` and `password`. Their list order
+sets the switch order. Check mode previews a new stage or reads its journal
+status. Repeat an interrupted apply with the same inputs to recover only that
+stage. A changed document, peer order, management endpoint or policy needs a
+new release or stage when it changes the bound intent.
+
+For a manual ConfigSync group, set `policy: hold` and add a `config_sync`
+entry with `writer`, `group`, `peers`, `expected`, and
+`accept_receiving_save: true`. `peers` inside the entry maps each authority
+to its full CM device name. The top-level `peers` list supplies the verified
+management endpoints for the writer and every receiver. Place the document
+roles on the writer. For a sync-failover group, also set `traffic_group`.
+Check mode returns the verified prior revision and peer evidence. Repeating
+the same stage after an uncertain push recovers from group readback.
+
+## Declarative API workloads
+
+Use the workload module with an explicit owner and a JSON declaration. The
+declaration supplies the application path from its partition and name.
+
+```yaml
+- name: Deploy the shop application
+  bitwisecook.bigip_control.workload:
+    provider: "{{ bigip }}"
+    engine: declared
+    owner: payments
+    document: "{{ lookup('file', 'shop.json') }}"
+```
+
+Check mode previews creation or replacement. Supply documents without protected
+inputs. To retire an application, replace `document` with
+`retire_application: /P/shop` and keep its existing owner. Review the check-mode
+preview and set `accept_irreversible: true` to apply the retirement.
+
+## Classic iApp workloads
+
+Use the workload module with `engine: iapp` and the exact installed template
+generation. The protected parameters can come from Ansible Vault.
+
+```yaml
+- name: Create the shop iApp
+  bitwisecook.bigip_control.workload:
+    provider: "{{ bigip }}"
+    engine: iapp
+    owner: payments
+    accept_irreversible: true
+    iapp:
+      name: /Common/shop
+      template: /Common/web
+      generation: 5
+      parameters_version: r1
+      parameters: "{{ vault_shop_parameters }}"
+```
+
+Check mode previews the known service footprint without resolving parameters.
+To reconfigure an existing service, set `iapp.action: reconfigure` and supply
+the reviewed template and new versioned parameters. To retire an existing service, give `iapp: {action: retire, name: /P/shop}`
+with the owner and `accept_irreversible: true`. Check mode shows the service and
+its folder. Classic iApp writes require live capability records.
+
+## iApps LX workload lifecycle
+
+Use the workload module with `engine: iapps_lx` to plan a lifecycle action
+for an existing block.
+
+```yaml
+- name: Activate the shop block
+  bitwisecook.bigip_control.workload:
+    provider: "{{ bigip }}"
+    engine: iapps_lx
+    owner: payments
+    accept_irreversible: true
+    iapps_lx:
+      block_id: 9ec8ded9-3d05-4822-92df-ae6b104a1854
+      action: activate
+```
+
+The actions are `activate`, `deactivate`, and `delete`. Deactivation must be
+confirmed by readback before deletion. A write requires a qualified
+capability for its lifecycle action.
+
+To create an unbound block, set `action: create` and supply the
+reviewed template and its protected inputs.
+
+```yaml
+- name: Create the shop block
+  bitwisecook.bigip_control.workload:
+    provider: "{{ bigip }}"
+    engine: iapps_lx
+    owner: payments
+    accept_irreversible: true
+    iapps_lx:
+      action: create
+      creation:
+        name: shop
+        template_id: 91f50c46-cbc2-45cc-a086-e9ef9383eb3e
+        generation: 6
+        inputs_version: r1
+        inputs: "{{ vault_shop_lx_inputs }}"
+  register: shop_creation
+```
+
+Supply inputs as a mapping from the reviewed template's input IDs to
+values. A confirmed creation returns the device-assigned UUID as the
+absolute name in the audit key.
+
+Use `action: update_inputs` to replace the inputs of an existing block.
+Supply `block_id` and an `input_update` mapping with `inputs_version` and
+`inputs`. The input map must include every input ID. A bound workload can
+restart during its update. Use a new immutable version when inputs change.
 
 ## Tests
 

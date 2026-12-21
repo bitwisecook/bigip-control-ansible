@@ -18,12 +18,12 @@ import ssl
 import tempfile
 import urllib.error
 import urllib.request
-from typing import Any
+from typing import Any, Callable
 
 from ansible.module_utils.basic import AnsibleModule
 
 try:
-    from bigip_control import Adaptor, Connection, Providers, RestDriver
+    from bigip_control import Adaptor, Connection, Providers, RestDriver, TmshDriver
     from bigip_control.errors import BigipError, InDoubtError
     from bigip_control.transport import Exchange, Request, Response
 
@@ -50,6 +50,7 @@ PROVIDER = {
         "validate_certs": {"type": "bool", "default": True},
         "timeout": {"type": "int", "default": 60},
         "journal": {"type": "path", "required": True},
+        "authority": {"type": "str", "default": AUTHORITY},
         "owner": {"type": "str"},
         "driver": {"type": "str"},
         "audit": {"type": "str", "choices": ["on-recovery", "always"], "default": "on-recovery"},
@@ -58,6 +59,11 @@ PROVIDER = {
 
 #: The options that the action plugin adds: the key of the task.
 INTERNAL = {"_bigip_task": {"type": "str"}}
+
+
+def management_authority(server: str, server_port: int = 443) -> str:
+    host = f"[{server}]" if ":" in server and not server.startswith("[") else server
+    return f"{host}:{server_port}"
 
 
 class HttpsDriver(Exchange):
@@ -75,7 +81,7 @@ class HttpsDriver(Exchange):
         timeout: int = 60,
         **_: object,
     ) -> None:
-        self.origin = f"https://{server}:{server_port}"
+        self.origin = "https://" + management_authority(server, server_port)
         self.authorization = "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
         self.context = ssl.create_default_context()
         if not validate_certs:
@@ -86,7 +92,8 @@ class HttpsDriver(Exchange):
 
     def send(self, request: Request) -> Response:
         headers = dict(request.headers)
-        headers["Authorization"] = self.authorization
+        if all(name.casefold() != "authorization" for name in headers):
+            headers["Authorization"] = self.authorization
         http = urllib.request.Request(
             self.origin + request.target,
             data=request.content or None,
@@ -118,14 +125,29 @@ def driver_of(provider: dict[str, Any]) -> Exchange:
     return cls(**provider)
 
 
-def open_device(provider: dict[str, Any], driver: Exchange | None = None) -> tuple[Any, Any]:
+def open_device(
+    provider: dict[str, Any],
+    driver: Exchange | None = None,
+    *,
+    tmsh: bool = False,
+    resolver: Callable[..., Any] | None = None,
+    first_contact: bool = False,
+) -> tuple[Any, Any]:
     """The adaptor and the device of a provider, with the journal in its folder."""
     os.makedirs(provider["journal"], exist_ok=True)
-    adaptor = Adaptor.open(
-        {AUTHORITY: RestDriver(Connection.exchange(driver or driver_of(provider)))},
-        providers=Providers.journal(provider["journal"]),
-    )
-    return adaptor, adaptor.device(AUTHORITY)
+    connection = Connection.exchange(driver or driver_of(provider))
+    if first_contact:
+        authority = management_authority(provider["server"], provider.get("server_port", 443))
+        connection = connection.with_authority(authority).with_account(provider["user"])
+    drivers: list[RestDriver | TmshDriver] = [RestDriver(connection)]
+    if tmsh:
+        drivers.append(TmshDriver(Connection.shell_over_rest(connection)))
+    providers = Providers.journal(provider["journal"])
+    if resolver is not None:
+        providers = providers.secrets(resolver)
+    device_authority = provider.get("authority") or AUTHORITY
+    adaptor = Adaptor.open({device_authority: drivers}, providers=providers)
+    return adaptor, adaptor.device(device_authority)
 
 
 class Tasks:
@@ -226,20 +248,119 @@ def failure(error: BigipError, **extra: Any) -> Failure:
     return Failure(str(error), **result)
 
 
-def settle(adaptor: Any, tasks: Tasks, task: str, timeout: float) -> dict[str, Any] | None:
-    """Gets the outcome of the last run of a task that was in doubt, before a new plan."""
-    run = tasks.get(task)
-    if run is None:
+def settle(adaptor: Any, tasks: Tasks, task: str, timeout: float,
+           *, check: bool = False) -> dict[str, Any] | None:
+    """Gets the outcome of the last run of a task before a new plan."""
+    run_id = tasks.get(task)
+    if run_id is None:
         return None
-    try:
-        outcome = adaptor.run(run).outcome(timeout=timeout)
-    except InDoubtError as error:
-        raise failure(error) from error
+    run = adaptor.run(run_id)
+    if check:
+        return checked_history(run)
+    return summary(finish_run(run, tasks, task, timeout))
+
+
+def finish_run(run: Any, tasks: Tasks, task: str, timeout: float) -> Any:
+    tasks.put(task, run.id)
+    outcome = run.outcome(timeout=timeout)
     tasks.put(task, None)
-    earlier: dict[str, Any] = {"run": run, "committed": outcome.committed}
+    return outcome
+
+
+def checked_history(run: Any) -> dict[str, Any]:
+    """Reads only the journal in check mode, even when a run could still send."""
+    state = run.status().state
+    if state in ("admitted", "in-doubt", "prepared"):
+        raise Failure("Check mode cannot continue this pending run.", run=run.id, changed=False)
+    return {"run": run.id, "committed": state == "committed"}
+
+
+def summary(outcome: Any) -> dict[str, Any]:
+    result = {"run": outcome.run.id, "committed": outcome.committed}
     if outcome.audit is not None:
-        earlier["audit"] = outcome.audit
-    return earlier
+        result["audit"] = outcome.audit
+    return result
+
+
+def execute(tx: Any, tasks: Tasks, task: str, timeout: float, result: dict[str, Any]) -> None:
+    """Admits the checked transaction and records its run before any effect."""
+    try:
+        run = tx.submit(timeout=timeout)
+        outcome = finish_run(run, tasks, task, timeout)
+    except InDoubtError as error:
+        tasks.put(task, error.run.id)
+        raise failure(error, **result) from error
+    details = summary(outcome)
+    result["changed"] = details.pop("committed")
+    result.update(details)
+
+
+def layer_transaction(
+    params: dict[str, Any],
+    layer: str,
+    draft_of: Callable[[Any, str | None], Any],
+    *,
+    check: bool,
+    driver: Exchange | None = None,
+    tmsh: bool = False,
+    resolver: Callable[..., Any] | None = None,
+    revision: str | None = None,
+    first_contact: bool = False,
+) -> dict[str, Any]:
+    """Runs a device onboarding or workload draft through the checked transaction API."""
+    provider = params["provider"]
+    tasks = Tasks(provider["journal"])
+    task = "\n".join((layer, provider["server"], str(provider.get("server_port", 443)),
+                      params.get("_bigip_task") or ""))
+    timeout = float(provider.get("timeout") or 60)
+    try:
+        adaptor, device = open_device(provider, driver, tmsh=tmsh, resolver=resolver, first_contact=first_contact)
+        earlier = settle(adaptor, tasks, task, timeout, check=check)
+        # A DO revision has a single request ID. The journal can find that request
+        # even when the task file was cleared after an acknowledged outcome.
+        stable_request = None
+        if revision is not None:
+            stable_request = request_id(task, revision)
+            try:
+                previous = adaptor.run_for_request(stable_request)
+            except BigipError as error:
+                if error.code != "bigip.run.not-found":
+                    raise
+            else:
+                if check:
+                    previous_outcome = checked_history(previous)
+                elif earlier is not None and earlier["run"] == previous.id:
+                    previous_outcome = earlier
+                else:
+                    previous_outcome = summary(finish_run(previous, tasks, task, timeout))
+                return {"changed": False, "preview": {}, "earlier": previous_outcome}
+
+        draft = draft_of(device, stable_request)
+        draft.load(timeout=timeout)
+        preview = draft.preview()
+        result: dict[str, Any] = {
+            "preview": preview.as_dict(),
+            "changed": bool(preview.units),
+            "diff": diff(None, preview),
+        }
+        if earlier is not None:
+            result["earlier"] = earlier
+        if preview.blockers:
+            raise failure(preview.blockers[0], **{**result, "changed": False})
+        if check or not result["changed"]:
+            return result
+        tx = draft
+        if stable_request is None:
+            stored = draft.stored()
+            stored["request_id"] = request_id(task, preview.digest)
+            tx = device.restore(stored)
+        tx.set_audit(provider.get("audit") or "on-recovery")
+        if params.get("accept_irreversible"):
+            tx.accept_irreversible()
+        execute(tx, tasks, task, timeout, result)
+        return result
+    except BigipError as error:
+        raise failure(error) from error
 
 
 def converge(
@@ -262,7 +383,7 @@ def converge(
     task = params.get("_bigip_task") or f"{kind} {params['name']}"
     timeout = float(provider.get("timeout") or 60)
     try:
-        earlier = settle(adaptor, tasks, task, timeout)
+        earlier = settle(adaptor, tasks, task, timeout, check=check)
         key = device.key(kind, params["name"])
 
         before = device.load(keys=[key], timeout=timeout).get(key)
@@ -312,18 +433,7 @@ def converge(
         tx = device.transaction(request_id=request_id(task, preview.digest), owner=owner,
                                 audit=provider.get("audit") or "on-recovery")
         edits(tx)
-        try:
-            run = tx.submit(timeout=timeout)
-            tasks.put(task, run.id)
-            outcome = run.outcome(timeout=timeout)
-        except InDoubtError as error:
-            tasks.put(task, error.run.id)
-            raise failure(error, **result) from error
-        tasks.put(task, None)
-        result["run"] = outcome.run.id
-        result["changed"] = outcome.committed
-        if outcome.audit is not None:
-            result["audit"] = outcome.audit
+        execute(tx, tasks, task, timeout, result)
         after = device.load(keys=[key], timeout=timeout).get(key)
         if after is not None and after.presence == "present":
             result["object"] = fields_of(after)

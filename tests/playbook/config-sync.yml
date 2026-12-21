@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MIT
+- name: Preview a device-group ConfigSync push
+  hosts: localhost
+  gather_facts: false
+  vars:
+    fixture_driver: config_sync_fixture.CheckPeer
+  tasks:
+    - name: Review the writer and receiving peer
+      bitwisecook.bigip_control.config_sync:
+        group: /Common/pair
+        writer: a
+        request_id: fixture-push
+        journal: "{{ journal }}/config-sync"
+        previous:
+          originator: /Common/one
+          id: 8
+          device_data_id: 7
+          timestamp: 7721504115610505323
+        expected:
+          originator: /Common/one
+          id: 9
+          device_data_id: 7
+          timestamp: 7721504115610505324
+        peers:
+          - authority: a
+            device: /Common/one
+            server: fixture-a
+            user: test
+            password: fixture-placeholder
+            driver: "{{ fixture_driver }}"
+          - authority: b
+            device: /Common/two
+            server: fixture-b
+            user: test
+            password: fixture-placeholder
+            driver: "{{ fixture_driver }}"
+      check_mode: true
+      register: group_push
+
+    - name: Verify the group-wide preview
+      ansible.builtin.assert:
+        that:
+          - group_push is changed and group_push.sync is not defined
+          - group_push.preview.ready and group_push.preview.receiving_peers_can_save
+          - group_push.preview.evidence.peers.a.local == '/Common/one'
+          - group_push.preview.evidence.peers.b.local == '/Common/two'
+          - group_push.preview.evidence.expected.timestamp == 7721504115610505324
+          - "'fixture-placeholder' not in (group_push | to_json)"

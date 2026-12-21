@@ -49,6 +49,12 @@ options:
           - "A later task finds a run that was in doubt through this folder. Keep it, and give every task the same folder."
         type: path
         required: true
+      authority:
+        description:
+          - "The stable journal authority of this device."
+          - "When this device also participates in ConfigSync, use the same authority as in the ConfigSync inventory."
+        type: str
+        default: device
       owner:
         description:
           - "The owner that the tasks change objects for, such as the name of an application. A change to an object that another owner claims fails, and so does a change by a task without an owner to an object with a claim."
