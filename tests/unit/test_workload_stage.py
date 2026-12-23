@@ -23,6 +23,12 @@ components:
 """
 
 
+def with_members(*members):
+    """The document with the members, by number, in both pools."""
+    entries = ", ".join(f"/P/web{number}:80: {{address: 192.0.2.{number}}}" for number in members)
+    return DOCUMENT.replace("ratio-member}", f"ratio-member, members: {{{entries}}}}}")
+
+
 def params(journal):
     return {
         "release": "checkout-r1", "stage": "edge", "journal": journal, "document": DOCUMENT,
@@ -138,3 +144,46 @@ class WorkloadStageTest(unittest.TestCase):
                 self.assertEqual(estate.status(unrelated.id).epoch, 1)
                 self.assertEqual(workload_stage.run(options, False, exchanges), {**recovered, "changed": False})
                 unrelated.stop()
+
+    def test_a_member_that_the_document_leaves_out_stays(self):
+        exchanges = {"east-a": StageExchange(), "west-a": StageExchange()}
+        with tempfile.TemporaryDirectory() as journal:
+            options = {**params(journal), "document": with_members(1, 2)}
+            self.assertTrue(workload_stage.run(options, False, exchanges)["changed"])
+            options.update(release="checkout-r2", document=with_members(1))
+            self.assertFalse(workload_stage.run(options, False, exchanges)["changed"])
+        names = [member[0] for member in exchanges["east-a"].device.members("/P/east-pool")]
+        self.assertEqual(names, ["/P/web1:80", "/P/web2:80"])
+
+    def test_a_refusal_of_the_second_peer_takes_the_new_member_from_the_first(self):
+        east, west = StageExchange(), StageExchange()
+        exchanges = {"east-a": east, "west-a": west}
+        seen = []
+
+        def members(peer, pool):
+            return [member[0] for member in peer.device.members(pool)]
+
+        with tempfile.TemporaryDirectory() as journal:
+            options = {**params(journal), "document": with_members(1)}
+            self.assertTrue(workload_stage.run(options, False, exchanges)["changed"])
+
+            send = west.send
+
+            def refuse(request):
+                now = members(east, "/P/east-pool")
+                if request.method == "PATCH" and "/mgmt/tm/transaction/" in request.target and "/P/web2:80" in now:
+                    seen.append(now)
+                    west.send = send
+                    return Response(400, (("Content-Type", "application/json"),),
+                                    b'{"code":400,"message":"01070734:3: Configuration error: refused by the test"}')
+                return send(request)
+
+            west.send = refuse
+            options.update(release="checkout-r2", document=with_members(1, 2), policy="revert")
+            with self.assertRaises(Failure) as refused:
+                workload_stage.run(options, False, exchanges)
+        self.assertEqual(seen, [["/P/web1:80", "/P/web2:80"]])
+        self.assertEqual(refused.exception.result["code"], "bigip.estate.partial")
+        self.assertIn("no device keeps the change", str(refused.exception))
+        self.assertEqual(members(east, "/P/east-pool"), ["/P/web1:80"])
+        self.assertEqual(members(west, "/P/west-pool"), ["/P/web1:80"])
