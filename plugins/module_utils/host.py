@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import itertools
 import importlib
 import json
 import os
@@ -195,11 +196,35 @@ class Tasks:
         os.replace(temporary, self.path)
 
 
-def request_id(task: str, digest: str) -> str:
-    """The request ID of a change: the play, the host, the task and the digest of the planned
-    change. The same task with the same plan finds the same run in a new process; a later
-    change of the task gets a new ID, because a request ID is for one preview."""
-    return "ansible-" + hashlib.sha256(f"{task}\n{digest}".encode()).hexdigest()[:32]
+def request_id(task: str, digest: str, attempt: int = 0) -> str:
+    """The request ID of a change: the play, the host, the task, the digest of the planned
+    change, and how many earlier runs had the same plan. A request ID is for one run."""
+    text = f"{task}\n{digest}" + (f"\n{attempt}" if attempt else "")
+    return "ansible-" + hashlib.sha256(text.encode()).hexdigest()[:32]
+
+
+#: The states of a run that has not ended.
+PENDING = ("admitted", "in-doubt", "prepared")
+
+
+def next_request(adaptor: Any, tasks: Tasks, task: str, digest: str) -> str | None:
+    """The request ID for a new run of a plan, or None if a run of this plan has not ended.
+
+    The same plan can be right again after its run ended: a created object was deleted, or the
+    change was not sent. That needs a new run. A run that has not ended is the run of an
+    interrupted task: it becomes the last run of the task, and the caller gets its outcome."""
+    for attempt in itertools.count():
+        request = request_id(task, digest, attempt)
+        try:
+            run = adaptor.run_for_request(request)
+        except BigipError as error:
+            if error.code != "bigip.run.not-found":
+                raise
+            return request
+        if run.status().state in PENDING:
+            tasks.put(task, run.id)
+            return None
+    raise AssertionError("unreachable")
 
 
 def plain(state: Any) -> Any:
@@ -271,6 +296,10 @@ def settle(adaptor: Any, tasks: Tasks, task: str, timeout: float,
     run = adaptor.run(run_id)
     if check:
         return checked_history(run)
+    if run.status().state == "not-committed":
+        # The run ended with no change, and the task that made it gave its failure.
+        tasks.put(task, None)
+        return {"run": run_id, "committed": False}
     return summary(finish_run(run, tasks, task, timeout))
 
 
@@ -289,6 +318,10 @@ def finish_run(run: Any, tasks: Tasks, task: str, timeout: float) -> Any:
         outcome = run.outcome(timeout=timeout)
     except TimeoutError as error:
         raise unfinished(run.id) from error
+    except BigipError:
+        if run.status().state not in PENDING:
+            tasks.put(task, None)
+        raise
     tasks.put(task, None)
     return outcome
 
@@ -296,7 +329,7 @@ def finish_run(run: Any, tasks: Tasks, task: str, timeout: float) -> Any:
 def checked_history(run: Any) -> dict[str, Any]:
     """Reads only the journal in check mode, even when a run could still send."""
     state = run.status().state
-    if state in ("admitted", "in-doubt", "prepared"):
+    if state in PENDING:
         raise Failure("Check mode cannot continue this pending run.", run=run.id, changed=False)
     return {"run": run.id, "committed": state == "committed"}
 
@@ -385,8 +418,13 @@ def layer_transaction(
             return result
         tx = draft
         if stable_request is None:
+            request = next_request(adaptor, tasks, task, preview.digest)
+            if request is None:
+                return layer_transaction(params, layer, draft_of, check=check, driver=driver,
+                                         tmsh=tmsh, resolver=resolver, revision=revision,
+                                         first_contact=first_contact)
             stored = draft.stored()
-            stored["request_id"] = request_id(task, preview.digest)
+            stored["request_id"] = request
             tx = device.restore(stored)
         tx.set_audit(provider.get("audit") or "on-recovery")
         if params.get("accept_irreversible"):
@@ -485,7 +523,11 @@ def converge(
             raise failure(preview.blockers[0], **{**result, "changed": False})
         if check or not result["changed"]:
             return result
-        tx = device.transaction(request_id=request_id(task, preview.digest), owner=owner,
+        request = next_request(adaptor, tasks, task, preview.digest)
+        if request is None:
+            return converge(params, kind, desired, parts, absent=absent, check=check,
+                            driver=driver)
+        tx = device.transaction(request_id=request, owner=owner,
                                 audit=provider.get("audit") or "on-recovery")
         edits(tx)
         if params.get("accept_irreversible"):

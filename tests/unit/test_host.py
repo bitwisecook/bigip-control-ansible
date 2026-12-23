@@ -265,7 +265,48 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(device.commits, 1)
         self.assertEqual(device.ratio(POOL, WEB1), 5)
 
+    def test_the_same_plan_runs_again_after_its_run_ended(self) -> None:
+        device = pool_fixture()
+        with tempfile.TemporaryDirectory() as journal:
+            def run(state: str) -> dict[str, Any]:
+                return host.converge(
+                    params(journal, name="/P/again", state=state, accept_irreversible=True,
+                           _bigip_task="t"),
+                    "ltm/pool", {"load-balancing-mode": "ratio-member"} if state == "present" else {},
+                    {}, check=False, driver=device)
+            runs = [run(state) for state in ("present", "absent", "present", "absent", "present")]
+        self.assertEqual([one["changed"] for one in runs], [True] * 5)
+        self.assertEqual(len({one["run"] for one in runs}), 5)
+        self.assertEqual(device.commits, 5)
+
+    def test_a_change_that_was_not_sent_is_tried_again(self) -> None:
+        device = pool_fixture()
+        with tempfile.TemporaryDirectory() as journal:
+            def run() -> dict[str, Any]:
+                return host.converge(params(journal, name=POOL, _bigip_task="t"), "ltm/pool", {},
+                                     member_ratio(5), check=False, driver=device)
+            device.fault("PATCH", "/mgmt/tm/transaction/", False)
+            with self.assertRaises(host.Failure):
+                run()
+            self.assertEqual(device.commits, 0)
+            self.assertTrue(run()["changed"])
+        self.assertEqual((device.commits, device.ratio(POOL, WEB1)), (1, 5))
+
+    def test_a_task_that_stopped_before_it_noted_its_run_finds_the_run(self) -> None:
+        device = pool_fixture()
+        with tempfile.TemporaryDirectory() as journal:
+            def run() -> dict[str, Any]:
+                return host.converge(params(journal, name=POOL, _bigip_task="t"), "ltm/pool", {},
+                                     member_ratio(5), check=False, driver=device)
+            device.fault("PATCH", "/mgmt/tm/transaction/", True)
+            with self.assertRaises(host.Failure):
+                run()
+            host.Tasks(journal).put("t", None)
+            self.assertFalse(run()["changed"])
+        self.assertEqual(device.commits, 1)
+
     def test_the_request_id_is_the_task_and_the_plan(self) -> None:
+        self.assertNotEqual(host.request_id("t", "d"), host.request_id("t", "d", 1))
         self.assertEqual(host.request_id("t", "d"), host.request_id("t", "d"))
         self.assertNotEqual(host.request_id("t", "d"), host.request_id("t", "e"))
         self.assertNotEqual(host.request_id("t", "d"), host.request_id("u", "d"))
