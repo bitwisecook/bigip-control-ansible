@@ -39,6 +39,7 @@ options:
       - Supply the immutable declaration for O(document_version) with asynchronous submission enabled.
       - B(DO can delete VLANs, self IPs and routes in Common that the declaration does not name, and the preview and check mode do not say so.) A declaration that names one VLAN or one self IP can delete all the others. This includes objects that DO recorded at its first deployment and that nobody changed.
       - A declaration that names none can delete those that another tool added after that deployment, and can reset the level of a module, which restarts services.
+      - A deployment that DO rolls back also interrupts traffic for some seconds, because DO deletes the VLANs and self IPs before it makes them again.
       - Before each deployment, list the VLANs, self IPs, routes and module levels of the device. Name in the declaration each one that must stay, with its present values.
     type: dict
   document_version:
