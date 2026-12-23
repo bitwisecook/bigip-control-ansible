@@ -89,6 +89,23 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(got["/P/web2"]["description"], "second node")
         self.assertIn("pool /P/web", got["/P/r"]["code"])
 
+    def test_the_default_pool_changes_with_and_without_an_earlier_one(self) -> None:
+        # The catalogue calls the field `default-pool`; `pool` is its name on the device.
+        for earlier in ("/P/web", None):
+            driver = replay()
+            virtual = driver.replies["/mgmt/tm/ltm/virtual/~P~vs"]
+            virtual.pop("pool")
+            if earlier:
+                virtual["pool"] = earlier
+            with self.subTest(earlier=earlier), tempfile.TemporaryDirectory() as journal:
+                for wanted, changed in (("/P/other", True), (earlier, False)):
+                    if wanted is None:
+                        continue
+                    result = host.converge(params(journal, name="/P/vs"), "ltm/virtual",
+                                           {"default-pool": wanted}, {}, check=True, driver=driver)
+                    self.assertEqual(result["changed"], changed)
+                    self.assertEqual(result["preview"]["blockers"], [])
+
     def test_an_object_that_is_not_there_is_absent(self) -> None:
         with tempfile.TemporaryDirectory() as journal:
             result = facts.read(params(journal, kind="ltm/pool", name="/P/gone"), replay())
