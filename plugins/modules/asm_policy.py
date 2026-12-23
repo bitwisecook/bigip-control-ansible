@@ -76,6 +76,54 @@ options:
     - If the task does not give it, the module does not change it. The device uses V(security) when nothing is set.
     - Only a replacement of the object changes it.
     type: str
+  enforcement_readiness_period:
+    description:
+    - Enforcement readiness period, in days.
+    type: int
+  mask_credit_card_numbers_in_request:
+    description:
+    - Mask credit card numbers in the request log.
+    type: bool
+  path_parameter_handling:
+    description:
+    - Handling of path parameters.
+    type: str
+  trigger_asm_irule_event:
+    description:
+    - Trigger WAF iRule events.
+    type: str
+  trust_xff:
+    description:
+    - Trust the XFF header.
+    type: bool
+  enable_event_correlation:
+    description:
+    - Event correlation.
+    type: bool
+  maximum_cookie_header_length:
+    description:
+    - Maximum cookie header length.
+    type: str
+  maximum_http_header_length:
+    description:
+    - Maximum HTTP header length.
+    type: str
+  fully_automatic_learning:
+    description:
+    - Fully automatic policy building.
+    type: bool
+  learning_mode:
+    description:
+    - Learning mode.
+    type: str
+  minimum_accuracy_for_auto_added_signatures:
+    description:
+    - Minimum accuracy of signatures that are added automatically.
+    type: str
+  signature_staging:
+    description:
+    - Signature staging.
+    type: bool
   urls:
     description:
     - URLs.
@@ -575,6 +623,33 @@ OPTIONS = {
         "device_default": "security",
         "replace_only": True,
     },
+    "enforcement_readiness_period": {
+        "field": "enforcement-readiness-period",
+        "type": "int",
+    },
+    "mask_credit_card_numbers_in_request": {
+        "field": "mask-credit-card-numbers-in-request",
+        "type": "bool",
+    },
+    "path_parameter_handling": {"field": "path-parameter-handling", "type": "str"},
+    "trigger_asm_irule_event": {"field": "trigger-asm-irule-event", "type": "str"},
+    "trust_xff": {"field": "trust-xff", "type": "bool"},
+    "enable_event_correlation": {"field": "enable-event-correlation", "type": "bool"},
+    "maximum_cookie_header_length": {
+        "field": "maximum-cookie-header-length",
+        "type": "str",
+    },
+    "maximum_http_header_length": {
+        "field": "maximum-http-header-length",
+        "type": "str",
+    },
+    "fully_automatic_learning": {"field": "fully-automatic-learning", "type": "bool"},
+    "learning_mode": {"field": "learning-mode", "type": "str"},
+    "minimum_accuracy_for_auto_added_signatures": {
+        "field": "minimum-accuracy-for-auto-added-signatures",
+        "type": "str",
+    },
+    "signature_staging": {"field": "signature-staging", "type": "bool"},
     "urls": {
         "field": "urls",
         "type": "list",

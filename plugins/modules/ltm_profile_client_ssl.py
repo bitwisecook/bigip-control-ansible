@@ -41,6 +41,10 @@ options:
     - Accept a change that the library cannot undo, such as the delete of a pool with members. Without it, the library refuses that change.
     type: bool
     default: false
+  cert:
+    description:
+    - Certificate.
+    type: str
   defaults_from:
     description:
     - Parent profile.
@@ -48,6 +52,14 @@ options:
   cipher_group:
     description:
     - Cipher group.
+    type: str
+  key:
+    description:
+    - Key.
+    type: str
+  chain:
+    description:
+    - Chain.
     type: str
   ciphers:
     description:
@@ -107,10 +119,6 @@ options:
     description:
     - cache-timeout.
     type: int
-  cert:
-    description:
-    - cert.
-    type: str
   cert_extension_includes:
     description:
     - cert-extension-includes.
@@ -124,10 +132,6 @@ options:
     description:
     - cert-lookup-by-ipaddr-port.
     - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  chain:
-    description:
-    - chain.
     type: str
   client_cert_ca:
     description:
@@ -175,10 +179,6 @@ options:
     description:
     - inherit-certkeychain.
     - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
-    type: str
-  key:
-    description:
-    - key.
     type: str
   max_active_handshakes:
     description:
@@ -381,8 +381,11 @@ VERSION = 1
 
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
+    "cert": {"field": "cert", "type": "str"},
     "defaults_from": {"field": "defaults-from", "type": "str"},
     "cipher_group": {"field": "cipher-group", "type": "str"},
+    "key": {"field": "key", "type": "str"},
+    "chain": {"field": "chain", "type": "str"},
     "ciphers": {"field": "ciphers", "type": "str"},
     "options": {"field": "options", "type": "str"},
     "alert_timeout": {"field": "alert-timeout", "type": "str"},
@@ -408,7 +411,6 @@ OPTIONS = {
     "ca_file": {"field": "ca-file", "type": "str"},
     "cache_size": {"field": "cache-size", "type": "int"},
     "cache_timeout": {"field": "cache-timeout", "type": "int"},
-    "cert": {"field": "cert", "type": "str"},
     "cert_extension_includes": {"field": "cert-extension-includes", "type": "str"},
     "cert_lifespan": {"field": "cert-lifespan", "type": "int", "device_default": "30"},
     "cert_lookup_by_ipaddr_port": {
@@ -416,7 +418,6 @@ OPTIONS = {
         "type": "str",
         "device_default": "disabled",
     },
-    "chain": {"field": "chain", "type": "str"},
     "client_cert_ca": {"field": "client-cert-ca", "type": "str"},
     "crl_file": {"field": "crl-file", "type": "str"},
     "description": {"field": "description", "type": "str"},
@@ -440,7 +441,6 @@ OPTIONS = {
         "type": "str",
         "device_default": "false",
     },
-    "key": {"field": "key", "type": "str"},
     "max_active_handshakes": {
         "field": "max-active-handshakes",
         "type": "str",

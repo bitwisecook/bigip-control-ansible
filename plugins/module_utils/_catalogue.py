@@ -4,7 +4,7 @@
 """The catalogue of the generated modules."""
 
 #: The digest of the catalogue that the modules come from.
-CATALOGUE = "sha256:5462d18ba3e3a180d6b5e34877ef51ffcf9f30ef116147b2bce5e8830f798db9"
+CATALOGUE = "sha256:1db8dcde3807329563fbf9664f902a9bcc3d4957c76eead597acf2b4620c390a"
 
 #: The kind of each module.
 MODULES = {
@@ -16,6 +16,7 @@ MODULES = {
     "gtm_rule": "gtm/rule",
     "ltm_cipher_group": "ltm/cipher/group",
     "ltm_cipher_rule": "ltm/cipher/rule",
+    "ltm_data_group_external": "ltm/data-group/external",
     "ltm_node": "ltm/node",
     "ltm_pool": "ltm/pool",
     "ltm_profile_client_ssl": "ltm/profile/client-ssl",

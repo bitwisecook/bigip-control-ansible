@@ -41,6 +41,10 @@ options:
     - Accept a change that the library cannot undo, such as the delete of a pool with members. Without it, the library refuses that change.
     type: bool
     default: false
+  cert:
+    description:
+    - Certificate.
+    type: str
   defaults_from:
     description:
     - Parent profile.
@@ -48,6 +52,14 @@ options:
   cipher_group:
     description:
     - Cipher group.
+    type: str
+  key:
+    description:
+    - Key.
+    type: str
+  chain:
+    description:
+    - Chain.
     type: str
   ciphers:
     description:
@@ -103,14 +115,6 @@ options:
     description:
     - cache-timeout.
     type: int
-  cert:
-    description:
-    - cert.
-    type: str
-  chain:
-    description:
-    - chain.
-    type: str
   crl_file:
     description:
     - crl-file.
@@ -132,10 +136,6 @@ options:
   handshake_timeout:
     description:
     - handshake-timeout.
-    type: str
-  key:
-    description:
-    - key.
     type: str
   max_active_handshakes:
     description:
@@ -289,8 +289,11 @@ VERSION = 1
 
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
+    "cert": {"field": "cert", "type": "str"},
     "defaults_from": {"field": "defaults-from", "type": "str"},
     "cipher_group": {"field": "cipher-group", "type": "str"},
+    "key": {"field": "key", "type": "str"},
+    "chain": {"field": "chain", "type": "str"},
     "ciphers": {"field": "ciphers", "type": "str"},
     "options": {"field": "options", "type": "str"},
     "alert_timeout": {"field": "alert-timeout", "type": "str"},
@@ -312,8 +315,6 @@ OPTIONS = {
     "ca_file": {"field": "ca-file", "type": "str"},
     "cache_size": {"field": "cache-size", "type": "int"},
     "cache_timeout": {"field": "cache-timeout", "type": "int"},
-    "cert": {"field": "cert", "type": "str"},
-    "chain": {"field": "chain", "type": "str"},
     "crl_file": {"field": "crl-file", "type": "str"},
     "description": {"field": "description", "type": "str"},
     "expire_cert_response_control": {
@@ -327,7 +328,6 @@ OPTIONS = {
         "device_default": "enabled",
     },
     "handshake_timeout": {"field": "handshake-timeout", "type": "str"},
-    "key": {"field": "key", "type": "str"},
     "max_active_handshakes": {
         "field": "max-active-handshakes",
         "type": "str",
