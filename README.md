@@ -45,6 +45,24 @@ An Ansible collection for BIG-IP, on the Python binding of
         provider: "{{ bigip }}"
 ```
 
+## Device certificate
+
+A module verifies the certificate of the device against the certificate
+authorities of the system. To use your own authority, give its PEM file in
+`ca_file` of the provider. Then only the authorities in that file are trusted.
+The certificate must have the name or the address of `server` in its subject
+alternative name.
+
+```yaml
+bigip:
+  server: bigip.example.net
+  ca_file: /etc/ssl/company-ca.pem
+```
+
+`validate_certs: false` accepts each certificate. The library then sends no
+secret through the connection. The peers of `config_sync` and `workload_stage`
+also have `ca_file`, and are always verified.
+
 ## Running licence status
 
 Use the read-only module to see the running device's licensed version, platform,

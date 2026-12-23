@@ -112,6 +112,14 @@ def member_ratio(ratio: int) -> dict[str, list[dict[str, Any]]]:
     return {"ltm/pool/members": [{"name": WEB1, "ratio": ratio}]}
 
 
+class Hidden(Replay):
+    """A device whose account does not see the partition, so each read says "not found"."""
+
+    def send(self, request: Request) -> Response:
+        self.log.append((request.method, request.target))
+        return Response(404, (("Content-Type", "application/json"),), b'{"code":404}')
+
+
 class WriteTest(unittest.TestCase):
     def test_check_mode_gives_the_preview_of_the_binding_and_sends_nothing(self) -> None:
         device = pool_fixture()
@@ -175,6 +183,13 @@ class WriteTest(unittest.TestCase):
                                    driver=replay())
         after = json.loads(result["diff"]["after"])
         self.assertEqual(after["gtm/wideip/a/pools"], {"/P/answers": "added"})
+
+    def test_an_object_that_the_account_does_not_see_is_not_absent(self) -> None:
+        for state in ("absent", "present"):
+            with tempfile.TemporaryDirectory() as journal, self.assertRaises(host.Failure) as refused:
+                host.converge(params(journal, name=POOL, state=state), "ltm/pool", {}, {},
+                              check=False, driver=Hidden())
+            self.assertEqual(refused.exception.result["code"], "bigip.presence.unknown")
 
     def test_a_change_commits_once_and_a_second_run_changes_nothing(self) -> None:
         device = pool_fixture()

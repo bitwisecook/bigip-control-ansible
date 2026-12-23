@@ -48,6 +48,7 @@ PROVIDER = {
         "user": {"type": "str", "required": True},
         "password": {"type": "str", "required": True, "no_log": True},
         "validate_certs": {"type": "bool", "default": True},
+        "ca_file": {"type": "path"},
         "timeout": {"type": "int", "default": 60},
         "journal": {"type": "path", "required": True},
         "authority": {"type": "str", "default": AUTHORITY},
@@ -78,12 +79,20 @@ class HttpsDriver(Exchange):
         user: str,
         password: str,
         validate_certs: bool = True,
+        ca_file: str | None = None,
         timeout: int = 60,
         **_: object,
     ) -> None:
         self.origin = "https://" + management_authority(server, server_port)
         self.authorization = "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
-        self.context = ssl.create_default_context()
+        if ca_file and not validate_certs:
+            raise Failure("ca_file needs validate_certs.", code="bigip.connection.ca")
+        try:
+            # With a file, the context trusts only the authorities in it.
+            self.context = ssl.create_default_context(cafile=ca_file or None)
+        except OSError as error:
+            raise Failure(f"The certificate authorities in {ca_file} cannot be read: {error}",
+                          code="bigip.connection.ca") from error
         if not validate_certs:
             self.context.check_hostname = False
             self.context.verify_mode = ssl.CERT_NONE
@@ -260,9 +269,21 @@ def settle(adaptor: Any, tasks: Tasks, task: str, timeout: float,
     return summary(finish_run(run, tasks, task, timeout))
 
 
+def unfinished(run_id: str, **extra: Any) -> Failure:
+    """The failure of a task whose run did not end within the limit of the task."""
+    return Failure(
+        f"Run {run_id} did not end within the timeout, so the result of the change is not known."
+        " The module does not send it again; the next run of this task gets its outcome first.",
+        **{**extra, "code": "bigip.run.unfinished", "run": run_id},
+    )
+
+
 def finish_run(run: Any, tasks: Tasks, task: str, timeout: float) -> Any:
     tasks.put(task, run.id)
-    outcome = run.outcome(timeout=timeout)
+    try:
+        outcome = run.outcome(timeout=timeout)
+    except TimeoutError as error:
+        raise unfinished(run.id) from error
     tasks.put(task, None)
     return outcome
 
@@ -290,6 +311,14 @@ def execute(tx: Any, tasks: Tasks, task: str, timeout: float, result: dict[str, 
     except InDoubtError as error:
         tasks.put(task, error.run.id)
         raise failure(error, **result) from error
+    except TimeoutError as error:
+        if getattr(error, "run", None) is None:
+            raise
+        tasks.put(task, error.run.id)
+        raise unfinished(error.run.id, **result) from error
+    except Failure as error:
+        details = {name: value for name, value in error.result.items() if name != "msg"}
+        raise Failure(str(error), **{**result, **details}) from error
     details = summary(outcome)
     result["changed"] = details.pop("committed")
     result.update(details)
@@ -361,6 +390,9 @@ def layer_transaction(
         return result
     except BigipError as error:
         raise failure(error) from error
+    except TimeoutError as error:
+        raise Failure(f"The device did not answer within {timeout:g} seconds.",
+                      code="bigip.task.timeout") from error
 
 
 def converge(
@@ -397,6 +429,10 @@ def converge(
 
         before = device.load(keys=[key], timeout=timeout).get(key)
         present = before is not None and before.presence == "present"
+        if before is not None and before.presence == "unknown":
+            raise Failure(f"The account does not see whether {kind} {params['name']} exists. "
+                          "Check its role in the partition.", code="bigip.presence.unknown",
+                          changed=False)
         if params.get("state", "present") == "absent" and not present:
             result = {"changed": False, "preview": {}}
             if earlier:
@@ -454,6 +490,9 @@ def converge(
         return result
     except BigipError as error:
         raise failure(error) from error
+    except TimeoutError as error:
+        raise Failure(f"The device did not answer within {timeout:g} seconds.",
+                      code="bigip.task.timeout") from error
 
 
 def changes(preview: Any) -> bool:

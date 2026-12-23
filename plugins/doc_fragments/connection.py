@@ -38,6 +38,11 @@ options:
           - "Verify the certificate of the device. The library sends a secret only through a connection that does."
         type: bool
         default: true
+      ca_file:
+        description:
+          - "The PEM file of the certificate authorities to trust, such as that of your company. Without it, the module trusts the authorities of the system."
+          - "The certificate of the device must have the name or the address of O(provider.server) in its subject alternative name."
+        type: path
       timeout:
         description:
           - "The limit of one request, in seconds."

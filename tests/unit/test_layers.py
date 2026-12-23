@@ -13,7 +13,7 @@ from ansible_collections.bitwisecook.bigip_control.plugins.module_utils import h
 from ansible_collections.bitwisecook.bigip_control.plugins.modules import license_status, onboarding, workload
 from ansible_collections.bitwisecook.bigip_control.tests.unit.test_host import params, pool_fixture
 from ansible_collections.bitwisecook.bigip_control.tests.fixture_driver import (
-    DO, EXTENSION_PACKAGE, EXTENSION_PREDECESSOR, BaselineExchange, ClassicIAppExchange, ExtensionExchange,
+    DO, EXTENSION_PACKAGE, EXTENSION_PREDECESSOR, FOLDER, BaselineExchange, ClassicIAppExchange, ExtensionExchange,
 )
 
 WORKLOAD = """
@@ -62,6 +62,8 @@ class DeclaredExchange(Exchange):
         endpoint = (request.method, request.target)
         if endpoint == ("GET", "/mgmt/tm/cm/device"):
             return reply(200, {"items": [{"selfDevice": True, "machineId": "fixture"}]})
+        if endpoint == ("GET", FOLDER):
+            return reply(200, {"fullPath": "/P"})
         if endpoint == ("GET", self.collection):
             return reply(200, [] if self.document is None else [{"name": "shop", "partition": "P"}])
         if endpoint == ("DELETE", self.item):
@@ -341,6 +343,7 @@ class LayersTest(unittest.TestCase):
                 with self.assertRaises(host.Failure) as pending:
                     workload.run(inputs, False, exchange)
                 run = pending.exception.result["run"]
+                self.assertIn(run, str(pending.exception))
                 exchange.state = "BOUND"
 
                 with self.assertRaises(host.Failure) as checked:

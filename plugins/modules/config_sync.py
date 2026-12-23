@@ -64,6 +64,9 @@ options:
         description: Password of the management account.
         type: str
         required: true
+      ca_file:
+        description: PEM file of the certificate authorities to trust in place of those of the system.
+        type: path
       driver:
         description: Optional import path of a verified custom exchange.
         type: str
@@ -187,6 +190,7 @@ def main():
                 "server_port": {"type": "int", "default": 443},
                 "user": {"type": "str", "required": True},
                 "password": {"type": "str", "required": True, "no_log": True},
+                "ca_file": {"type": "path"},
                 "driver": {"type": "str"},
             }},
             "journal": {"type": "path", "required": True},

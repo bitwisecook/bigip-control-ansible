@@ -4,7 +4,7 @@
 """The catalogue of the generated modules."""
 
 #: The digest of the catalogue that the modules come from.
-CATALOGUE = "sha256:e661941556a419e9554b389a3a33dd0773d1db4ce13f63fe9926556b19bdd2e8"
+CATALOGUE = "sha256:5462d18ba3e3a180d6b5e34877ef51ffcf9f30ef116147b2bce5e8830f798db9"
 
 #: The kind of each module.
 MODULES = {
@@ -24,6 +24,7 @@ MODULES = {
     "ltm_virtual": "ltm/virtual",
     "net_tunnels_tunnel": "net/tunnels/tunnel",
     "pem_sfc_metadata_format": "pem/sfc/metadata-format",
+    "security_firewall_policy": "security/firewall/policy",
     "sys_app_service": "sys/app-service",
     "sys_file_ssl_cert": "sys/file/ssl-cert",
     "zonerunner_options": "zonerunner/options",

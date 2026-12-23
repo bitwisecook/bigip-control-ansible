@@ -13,6 +13,7 @@ export PYTHONPATH="$work:$here/tests${BIGIP_CONTROL_PYTHON:+:$BIGIP_CONTROL_PYTH
 python="${ANSIBLE_PYTHON:-$(command -v python3)}"
 cd "$work"
 "$python" -m unittest ansible_collections.bitwisecook.bigip_control.tests.unit.test_host \
+    ansible_collections.bitwisecook.bigip_control.tests.unit.test_certificate \
     ansible_collections.bitwisecook.bigip_control.tests.unit.test_layers \
     ansible_collections.bitwisecook.bigip_control.tests.unit.test_config_sync \
     ansible_collections.bitwisecook.bigip_control.tests.unit.test_config_sync_group \

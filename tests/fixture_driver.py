@@ -12,6 +12,9 @@ from bigip_control.transport import Exchange, Request, Response
 
 FIXTURE = os.path.join(os.path.dirname(__file__), "unit", "fixtures", "five-kinds.json")
 
+#: The folder of the partition. An account that reads it sees which objects are absent.
+FOLDER = "/mgmt/tm/sys/folder/~P"
+
 
 class Replay(Exchange):
     """The replies of the five kinds."""
@@ -26,6 +29,8 @@ class Replay(Exchange):
     def send(self, request: Request) -> Response:
         self.log.append((request.method, request.target))
         path = request.target.split("?", 1)[0]
+        if request.method == "GET" and path == FOLDER:
+            return Response(200, (("Content-Type", "application/json"),), b'{"fullPath":"/P"}')
         if request.method == "GET" and path in self.replies:
             body = json.dumps(self.replies[path]).encode()
             return Response(200, (("Content-Type", "application/json"),), body)
@@ -84,6 +89,8 @@ class BaselineExchange(Exchange):
             return self.reply({"entries": {"version": {"nestedStats": {"entries": {
                 "Version": {"description": "21.1.0.4"}, "Build": {"description": "0.0.3"},
             }}}}})
+        if request.target == FOLDER:
+            return self.reply({"fullPath": "/P"})
         self.fail("unexpected read", request)
 
     @staticmethod
