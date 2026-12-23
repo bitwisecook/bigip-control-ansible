@@ -36,6 +36,11 @@ options:
     - present
     - absent
     default: present
+  accept_irreversible:
+    description:
+    - Accept a change that the library cannot undo, such as the delete of a pool with members. Without it, the library refuses that change.
+    type: bool
+    default: false
   cache_path:
     description:
     - Cache path.

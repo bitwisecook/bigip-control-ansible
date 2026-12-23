@@ -184,6 +184,29 @@ class WriteTest(unittest.TestCase):
         after = json.loads(result["diff"]["after"])
         self.assertEqual(after["gtm/wideip/a/pools"], {"/P/answers": "added"})
 
+    def test_a_pool_with_members_is_deleted_only_with_the_acceptance(self) -> None:
+        device = pool_fixture()
+        with tempfile.TemporaryDirectory() as journal:
+            with self.assertRaises(host.Failure) as refused:
+                host.converge(params(journal, name=POOL, state="absent"), "ltm/pool", {}, {},
+                              check=False, driver=device)
+            self.assertEqual(refused.exception.result["code"], "bigip.qualify.irreversible")
+            self.assertEqual(device.commits, 0)
+            done = host.converge(params(journal, name=POOL, state="absent", accept_irreversible=True),
+                                 "ltm/pool", {}, {}, check=False, driver=device)
+        self.assertTrue(done["changed"])
+        self.assertEqual(device.commits, 1)
+
+    def test_the_zone_kinds_go_through_the_shell(self) -> None:
+        device = Shell("")
+        with tempfile.TemporaryDirectory() as journal:
+            try:
+                host.converge(params(journal, name="/Common/external"), "zonerunner/view", {}, {},
+                              check=True, driver=device)
+            except host.Failure as refused:
+                self.assertNotEqual(refused.result.get("code"), "bigip.zonerunner.driver")
+        self.assertTrue(device.commands)
+
     def test_an_object_that_the_account_does_not_see_is_not_absent(self) -> None:
         for state in ("absent", "present"):
             with tempfile.TemporaryDirectory() as journal, self.assertRaises(host.Failure) as refused:

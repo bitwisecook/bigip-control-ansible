@@ -318,6 +318,9 @@ is deleted. An entry that the task does not list does not change.
 The device also has a field `state` on a pool member, for example to force it
 offline. Its option is `state_value`.
 
+The library refuses to delete an object that it cannot restore, such as a pool
+with members. Set `accept_irreversible: true` on the task to accept that.
+
 The library refuses to add or delete an entry until a device check qualifies
 that write. Check mode shows the change.
 

@@ -84,6 +84,7 @@ from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host imp
     Failure,
     claim_of,
     failure,
+    needs_shell,
     open_device,
 )
 
@@ -98,7 +99,7 @@ def run(params, check, driver=None):
         raise Failure("The provider needs an owner to adopt objects.")
     actor = params.get("actor") or getpass.getuser()
     try:
-        _, device = open_device(provider, driver)
+        _, device = open_device(provider, driver, tmsh=needs_shell(params["kind"]))
         keys = [device.key(params["kind"], name) for name in params["names"]]
         before = device.claims(keys)
         result = {"changed": False}

@@ -134,6 +134,11 @@ def driver_of(provider: dict[str, Any]) -> Exchange:
     return cls(**provider)
 
 
+def needs_shell(kind: str) -> bool:
+    """Whether the library reads and writes the kind only through the shell of the device."""
+    return kind.startswith("zonerunner/")
+
+
 def open_device(
     provider: dict[str, Any],
     driver: Exchange | None = None,
@@ -419,7 +424,7 @@ def converge(
             raise Failure(f"The task both adds and deletes {part_kind} {', '.join(sorted(both))}.",
                           changed=False)
     provider = params["provider"]
-    adaptor, device = open_device(provider, driver)
+    adaptor, device = open_device(provider, driver, tmsh=needs_shell(kind))
     tasks = Tasks(provider["journal"])
     task = params.get("_bigip_task") or f"{kind} {params['name']}"
     timeout = float(provider.get("timeout") or 60)
@@ -483,6 +488,8 @@ def converge(
         tx = device.transaction(request_id=request_id(task, preview.digest), owner=owner,
                                 audit=provider.get("audit") or "on-recovery")
         edits(tx)
+        if params.get("accept_irreversible"):
+            tx.accept_irreversible()
         execute(tx, tasks, task, timeout, result)
         after = device.load(keys=[key], timeout=timeout).get(key)
         if after is not None and after.presence == "present":
@@ -572,6 +579,7 @@ class KindModule:
             "provider": PROVIDER,
             "name": {"type": "str", "required": True},
             "state": STATE,
+            "accept_irreversible": {"type": "bool", "default": False},
             **INTERNAL,
         }
         spec.update(spec_of(self.options))

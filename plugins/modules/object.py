@@ -38,6 +38,11 @@ options:
     type: str
     choices: [present, absent]
     default: present
+  accept_irreversible:
+    description:
+      - "Accept a change that the library cannot undo, such as the delete of a pool with members. Without it, the library refuses that change."
+    type: bool
+    default: false
   fields:
     description:
       - "The value of each field, by its catalogue name. V(null) sets the field to none."
@@ -101,6 +106,7 @@ def main():
             "kind": {"type": "str", "required": True},
             "name": {"type": "str", "required": True},
             "state": {"type": "str", "choices": ["present", "absent"], "default": "present"},
+            "accept_irreversible": {"type": "bool", "default": False},
             "fields": {"type": "dict", "default": {}},
             "parts": {"type": "dict", "default": {}},
             "absent_parts": {"type": "dict", "default": {}},

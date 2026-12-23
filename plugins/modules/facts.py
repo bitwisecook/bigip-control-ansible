@@ -52,6 +52,7 @@ from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host imp
     claim_of,
     failure,
     fields_of,
+    needs_shell,
     open_device,
 )
 
@@ -62,7 +63,7 @@ def read(params, driver=None):
 
     provider = params["provider"]
     try:
-        _, device = open_device(provider, driver)
+        _, device = open_device(provider, driver, tmsh=needs_shell(params["kind"]))
         view = device.load(
             params["kind"], params.get("name"), timeout=float(provider.get("timeout") or 60)
         )
