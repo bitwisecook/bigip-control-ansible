@@ -47,6 +47,37 @@ DECLARATION = {
 }
 
 
+class MaskTest(unittest.TestCase):
+    """Ansible masks each value of a `no_log` document in the whole result."""
+
+    def test_names_and_short_numbers_stay_readable_and_secrets_do_not(self) -> None:
+        document = {"Common": {
+            "class": "Tenant", "internal": {"class": "VLAN", "tag": 10, "mtu": 1500},
+            "self": {"class": "SelfIp", "address": "192.0.2.1/24", "vlan": "internal"},
+            "modules": {"class": "Provision", "ltm": "nominal"},
+            "admin": {"class": "User", "password": 12345, "note": "fixture-note"},
+        }}
+        module = Mock()
+        module.params = {"provider": {"password": "1500"}, "declaration": document}
+        module.no_log_values = {"Tenant", "VLAN", "10", "1500", "SelfIp", "192.0.2.1/24", "internal", "Provision",
+                                "nominal", "User", "12345", "fixture-note"}
+        host.unmask_names(module)
+        self.assertEqual(module.no_log_values, {"1500", "192.0.2.1/24", "12345", "fixture-note"})
+
+    def test_the_library_keeps_the_values_of_a_declaration_out_of_the_result(self) -> None:
+        values = [f"fixture-value-{number}" for number in range(4)]
+        declaration = {**DECLARATION, "Common": {
+            "class": "Tenant", "license": {"class": "License", "regKey": values[0]},
+            "admin": {"class": "User", "userType": "regular", "password": values[1], "shell": values[2]},
+            "dns": {"class": "DNS", "nameServers": [values[3]]},
+        }}
+        with tempfile.TemporaryDirectory() as journal:
+            shown = onboarding.run({"provider": params(journal)["provider"], "engine": "do", "declaration": declaration, "document_version": "v1"}, True, BaselineExchange())
+        text = json.dumps(shown, default=str)
+        for value in values:
+            self.assertNotIn(value, text)
+
+
 class DeclaredExchange(Exchange):
     collection = "/mgmt/shared/declarative/app-service"
     item = collection + "/~P~shop"

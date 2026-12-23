@@ -36,6 +36,7 @@
           async: true
           Common:
             class: Tenant
+            internal: {class: VLAN, tag: 1}
             license:
               class: License
               regKey: fixture-private-license
@@ -117,7 +118,10 @@
           - provision is changed and provision.run is not defined
           - provision.preview.units[0].key.kind == 'sys/provision'
           - do_preview is changed and do_preview.run is not defined
-          - do_preview.preview.units[0].footprint == ['device.DO.License']
+          - do_preview.preview.units[0].footprint == ['device.DO.License', 'device.DO.VLAN']
+          # Ansible masks the values of the declaration, but not a class or a part of the digest.
+          - do_preview.irreversible_digest is match('^[0-9a-f]{16}$')
+          - "'remove VLAN /Common/later' in (do_preview.irreversible | join(' '))"
           - "'fixture-private-license' not in (do_preview | to_json)"
           - extension is changed and extension.run is not defined
           - extension.preview.units[0].footprint == ['device.extension-packages']

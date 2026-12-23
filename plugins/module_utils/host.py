@@ -15,11 +15,12 @@ import itertools
 import importlib
 import json
 import os
+import re
 import ssl
 import tempfile
 import urllib.error
 import urllib.request
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from ansible.module_utils.basic import AnsibleModule
 
@@ -376,8 +377,60 @@ def show_preview(preview: Any, result: dict[str, Any]) -> None:
         result["warnings"] = result.get("warnings", []) + unchecked
 
 
+# The options with a whole document, which Ansible masks value by value.
+DOCUMENTS = ("declaration", "parameters", "inputs")
+SECRET_NAME = re.compile(r"pass|secret|private|community|token|credential|regkey|key$|hash", re.IGNORECASE)
+
+
+def _values(document: Any, name: str = "") -> Iterator[tuple[str, Any]]:
+    """Each scalar of a document, with the name of its field."""
+    if isinstance(document, dict):
+        for key, value in document.items():
+            yield "name", str(key)
+            yield from _values(value, str(key))
+    elif isinstance(document, list):
+        for value in document:
+            yield from _values(value, name)
+    else:
+        yield name, document
+
+
+def unmask_names(module: Any) -> None:
+    """Keeps names, classes, module levels and short numbers of a document readable.
+
+    Ansible masks each value of a `no_log` document in the whole result. A class such as
+    `VLAN` then disappears from the warnings, and a tag such as `10` damages the digest that
+    `accepted_effects` needs. The library keeps the values of a document out of its results,
+    so this mask is a second guard, and it stays for every other value.
+    """
+    documents: list[Any] = []
+
+    def find(params: Any) -> None:
+        for option, value in params.items() if isinstance(params, dict) else ():
+            if option in DOCUMENTS and value:
+                documents.append(value)
+            else:
+                find(value)
+
+    find(module.params)
+    if not documents:
+        return
+    readable, secret = {"none", "minimum", "nominal", "dedicated"}, set()
+    for name, value in _values(documents):
+        text = str(value)
+        if SECRET_NAME.search(name):
+            secret.add(text)
+        elif name in ("class", "name") or (text.isdigit() and len(text) < 6):
+            readable.add(text)
+    for option in ("bootstrap_password", "replacement_password"):
+        secret.add(str(module.params.get(option)))
+    secret.add(str((module.params.get("provider") or {}).get("password")))
+    module.no_log_values -= readable - secret
+
+
 def warn(module: Any, result: dict[str, Any]) -> dict[str, Any]:
     """Gives the warnings of a result to the user, and the rest of the result."""
+    unmask_names(module)
     for text in result.pop("warnings", []):
         module.warn(text)
     return result
