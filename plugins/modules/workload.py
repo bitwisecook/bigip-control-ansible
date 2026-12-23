@@ -111,8 +111,8 @@ options:
             required: true
   placement:
     description:
-      - Maps roles named in the document to the authority C(device).
-      - A document without named roles can omit placement.
+      - Maps each role that the document names to the C(authority) of the provider, which is V(device) by default.
+      - Each managed component of a native document needs a role, and that role needs a placement.
     type: dict
     default: {}
   accept_irreversible:
@@ -132,9 +132,12 @@ EXAMPLES = r"""
       components:
         backend:
           kind: ltm/pool
+          role: primary
           name: /Common/checkout-backend
           spec:
             load-balancing-mode: ratio-member
+    placement:
+      primary: device
 """
 
 RETURN = r"""

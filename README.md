@@ -347,6 +347,8 @@ document: |
       spec: {description: Checkout}
 ```
 
+Give the role a place on the task: `placement: {dns: device}`.
+
 A document does not yet hold the entries of these objects: the virtual servers
 of a DNS server, the members of a DNS pool and the pools of a wide IP. Use the
 `object` module for them. Its `parts` add or change entries, and its
