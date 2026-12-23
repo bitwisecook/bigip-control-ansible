@@ -56,7 +56,9 @@ options:
         description: Reviewed template generation.
         type: int
       parameters:
-        description: Protected template parameters supplied from an approved source such as Ansible Vault.
+        description:
+          - Protected template parameters supplied from an approved source such as Ansible Vault.
+          - The keys are C(variables), C(tables) and C(lists), as in iControl REST. Each one is a list of entries with a C(name), for example C({"variables":[{"name":"net__port","value":"443"}]}).
         type: dict
       parameters_version:
         description: Immutable version of the parameter document.
@@ -311,6 +313,8 @@ def deploy_iapp(params, spec, action, check, driver):
     version, owner = spec["parameters_version"], params["owner"]
     if not 0 <= generation < 2**64 or not version:
         raise Failure("A classic iApp requires a 64-bit unsigned generation and a parameter version.")
+    if not set(spec["parameters"]) <= {"variables", "tables", "lists"}:
+        raise Failure("The parameters of a classic iApp have only the keys variables, tables and lists.")
     token = SecretToken("ansible-iapp-parameters", version=version)
 
     def resolve(lookup):

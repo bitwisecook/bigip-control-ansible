@@ -45,9 +45,15 @@ options:
         type: path
       timeout:
         description:
-          - "The limit of one request, in seconds."
+          - "The limit of one request, and of the read of the device before a plan, in seconds."
         type: int
         default: 60
+      change_timeout:
+        description:
+          - "The limit of a whole change, from its start to its outcome, in seconds. A change of a module, an extension package or the software can take many minutes."
+          - "If the change takes longer, the task fails and does not send it again. The next run of the task gets its outcome first."
+        type: int
+        default: 1800
       journal:
         description:
           - "The folder of the journal, on the host that runs the module."

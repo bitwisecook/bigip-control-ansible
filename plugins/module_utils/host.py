@@ -26,13 +26,17 @@ from ansible.module_utils.basic import AnsibleModule
 
 try:
     from bigip_control import Adaptor, Connection, Providers, RestDriver, TmshDriver
-    from bigip_control.errors import BigipError, InDoubtError
+    from bigip_control.errors import BigipError, InDoubtError, UnavailableError
     from bigip_control.transport import Exchange, Request, Response
 
     HAS_LIBRARY = True
 except ImportError:  # pragma: no cover - the module reports it
     HAS_LIBRARY = False
     Exchange = object  # type: ignore[assignment,misc]
+    UnavailableError = Exception  # type: ignore[assignment,misc]
+
+#: The limit of a whole change, in seconds: a module or a software change restarts services of the device.
+CHANGE_TIMEOUT = 1800
 
 #: The authority of the device in the adaptor of a task.
 AUTHORITY = "device"
@@ -52,6 +56,7 @@ PROVIDER = {
         "validate_certs": {"type": "bool", "default": True},
         "ca_file": {"type": "path"},
         "timeout": {"type": "int", "default": 60},
+        "change_timeout": {"type": "int", "default": CHANGE_TIMEOUT},
         "journal": {"type": "path", "required": True},
         "authority": {"type": "str", "default": AUTHORITY},
         "owner": {"type": "str"},
@@ -119,6 +124,26 @@ class HttpsDriver(Exchange):
                 return Response(answer.status, tuple(answer.headers.items()), answer.read())
         except urllib.error.HTTPError as answer:
             return Response(answer.code, tuple(answer.headers.items()), answer.read())
+        except urllib.error.URLError as error:
+            if isinstance(error.reason, ssl.SSLCertVerificationError):
+                # The library keeps the code and the text of its own errors, and only the type of others.
+                raise CertificateError(self.origin, error.reason) from error
+            raise
+
+
+class CertificateError(UnavailableError):
+    """A certificate that is not trusted. The device got no request."""
+
+    code = "bigip.transport.certificate"
+    class_ = "unavailable"
+
+    def __init__(self, origin: str, error: ssl.SSLCertVerificationError) -> None:
+        self.text = f"The certificate of {origin} is not trusted, so nothing was sent: {error}"
+        # The library reads only the text, the code and the class of an error that an exchange raises.
+        Exception.__init__(self, self.text)
+
+    def __str__(self) -> str:
+        return self.text
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -307,7 +332,7 @@ def settle(adaptor: Any, tasks: Tasks, task: str, timeout: float,
 def unfinished(run_id: str, **extra: Any) -> Failure:
     """The failure of a task whose run did not end within the limit of the task."""
     return Failure(
-        f"Run {run_id} did not end within the timeout, so the result of the change is not known."
+        f"Run {run_id} did not end within change_timeout, so the result of the change is not known."
         " The module does not send it again; the next run of this task gets its outcome first.",
         **{**extra, "code": "bigip.run.unfinished", "run": run_id},
     )
@@ -477,9 +502,10 @@ def layer_transaction(
     task = "\n".join((layer, provider["server"], str(provider.get("server_port", 443)),
                       params.get("_bigip_task") or ""))
     timeout = float(provider.get("timeout") or 60)
+    change_timeout = float(provider.get("change_timeout") or CHANGE_TIMEOUT)
     try:
         adaptor, device = open_device(provider, driver, tmsh=tmsh, resolver=resolver, first_contact=first_contact)
-        earlier = settle(adaptor, tasks, task, timeout, check=check)
+        earlier = settle(adaptor, tasks, task, change_timeout, check=check)
         # A DO revision has a single request ID. The journal can find that request
         # even when the task file was cleared after an acknowledged outcome.
         stable_request = None
@@ -496,7 +522,7 @@ def layer_transaction(
                 elif earlier is not None and earlier["run"] == previous.id:
                     previous_outcome = earlier
                 else:
-                    previous_outcome = summary(finish_run(previous, tasks, task, timeout))
+                    previous_outcome = summary(finish_run(previous, tasks, task, change_timeout))
                 return {"changed": False, "preview": {}, "earlier": previous_outcome}
 
         draft = draft_of(device, stable_request)
@@ -533,7 +559,7 @@ def layer_transaction(
         tx.set_audit(provider.get("audit") or "on-recovery")
         if params.get("accept_irreversible"):
             tx.accept_irreversible()
-        execute(tx, tasks, task, timeout, result)
+        execute(tx, tasks, task, change_timeout, result)
         return result
     except BigipError as error:
         raise failure(error) from error
@@ -570,8 +596,9 @@ def converge(
     tasks = Tasks(provider["journal"])
     task = params.get("_bigip_task") or f"{kind} {params['name']}"
     timeout = float(provider.get("timeout") or 60)
+    change_timeout = float(provider.get("change_timeout") or CHANGE_TIMEOUT)
     try:
-        earlier = settle(adaptor, tasks, task, timeout, check=check)
+        earlier = settle(adaptor, tasks, task, change_timeout, check=check)
         key = device.key(kind, params["name"])
 
         before = device.load(keys=[key], timeout=timeout).get(key)
@@ -637,7 +664,7 @@ def converge(
         edits(tx)
         if params.get("accept_irreversible"):
             tx.accept_irreversible()
-        execute(tx, tasks, task, timeout, result)
+        execute(tx, tasks, task, change_timeout, result)
         after = device.load(keys=[key], timeout=timeout).get(key)
         if after is not None and after.presence == "present":
             result["object"] = fields_of(after)

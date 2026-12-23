@@ -54,7 +54,18 @@ class ConfigSyncApplyTest(unittest.TestCase):
             self.assertEqual(initial["sync"]["state"], "satisfied")
             self.assertEqual(lab.sends, 0)
 
-    @unittest.skipUnless(os.getenv("BIGIP_CONFIG_SYNC_FIXTURE_CAPABILITY"), "requires private fixture capability")
+    @unittest.skipUnless(os.getenv("BIGIP_FIXTURE_CAPABILITY"), "requires private fixture capability")
+    def test_a_push_with_a_lost_reply_is_a_change(self):
+        with tempfile.TemporaryDirectory() as journal:
+            lab = Lab(build="21.1.0.4")
+            lab.blocks_reads = False
+            pushed = config_sync.run(task(journal), False, lab.endpoints())
+            self.assertTrue(pushed["changed"])
+            self.assertFalse(pushed["sync"]["acknowledged"])
+            self.assertFalse(config_sync.run(task(journal), False, lab.endpoints())["changed"])
+            self.assertEqual(lab.sends, 1)
+
+    @unittest.skipUnless(os.getenv("BIGIP_FIXTURE_CAPABILITY"), "requires private fixture capability")
     def test_recovers_a_lost_reply_without_a_second_push(self):
         with tempfile.TemporaryDirectory() as journal:
             lab = Lab(build="21.1.0.4")

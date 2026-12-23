@@ -1,6 +1,6 @@
 [source]
 name = "ansible-fixture"
-origin = "Synthetic capabilities of the Ansible recovery tests"
+origin = "Synthetic capabilities of the Ansible tests"
 scope = "private"
 layer = "reviewed"
 
@@ -19,5 +19,167 @@ operation = "sync"
 kind = "cm/device-group"
 driver = "tmsh"
 route = "route:tmsh-config-sync:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#gtm/wideip/a#add-part"
+operation = "add-part"
+kind = "gtm/wideip/a"
+driver = "rest"
+route = "route:rest-part:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/application/service#create"
+operation = "create"
+kind = "sys/application/service"
+driver = "rest"
+route = "route:rest-iapp-service:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/application/service#reconfigure"
+operation = "reconfigure"
+kind = "sys/application/service"
+driver = "rest"
+route = "route:rest-iapp-service:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/application/service#delete"
+operation = "delete"
+kind = "sys/application/service"
+driver = "rest"
+route = "route:rest-iapp-service:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/iapps-lx-block#create"
+operation = "create"
+kind = "sys/iapps-lx-block"
+driver = "rest"
+route = "route:rest-iapps-lx-block:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/iapps-lx-block#update-inputs"
+operation = "update-inputs"
+kind = "sys/iapps-lx-block"
+driver = "rest"
+route = "route:rest-iapps-lx-block:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/iapps-lx-block#activate"
+operation = "activate"
+kind = "sys/iapps-lx-block"
+driver = "rest"
+route = "route:rest-iapps-lx-block:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/iapps-lx-block#deactivate"
+operation = "deactivate"
+kind = "sys/iapps-lx-block"
+driver = "rest"
+route = "route:rest-iapps-lx-block:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/iapps-lx-block#delete"
+operation = "delete"
+kind = "sys/iapps-lx-block"
+driver = "rest"
+route = "route:rest-iapps-lx-block:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/extension-packages#install"
+operation = "install"
+kind = "sys/extension-packages"
+driver = "rest"
+route = "route:rest-extension-package:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/extension-packages#upgrade"
+operation = "upgrade"
+kind = "sys/extension-packages"
+driver = "rest"
+route = "route:rest-extension-package:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/extension-packages#uninstall"
+operation = "uninstall"
+kind = "sys/extension-packages"
+driver = "rest"
+route = "route:rest-extension-package:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/provision#set-field"
+operation = "set-field"
+kind = "sys/provision"
+driver = "tmsh"
+route = "route:tmsh-provision:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/management-network#configure-dns"
+operation = "configure-dns"
+kind = "sys/management-network"
+driver = "tmsh"
+route = "route:tmsh-management-network:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/management-network#configure-ntp"
+operation = "configure-ntp"
+kind = "sys/management-network"
+driver = "tmsh"
+route = "route:tmsh-management-network:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/software-install#install"
+operation = "install"
+kind = "sys/software-install"
+driver = "tmsh"
+route = "route:tmsh-software-install:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#sys/declarative-onboarding#deploy"
+operation = "deploy"
+kind = "sys/declarative-onboarding"
+driver = "rest"
+route = "route:rest-onboarding:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "test#gtm/wideip/a#create"
+operation = "create"
+kind = "gtm/wideip/a"
+driver = "rest"
+route = "route:rest-object:1"
 version = "21.1.0.4"
 build = "0.0.3"

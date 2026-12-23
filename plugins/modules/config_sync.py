@@ -164,6 +164,9 @@ def run(params, check, exchanges=None):
                     return {"changed": earlier["state"] in ("attempted", "acknowledged"), "sync": earlier}
                 preview = estate.preview_config_sync(intent, timeout=timeout)
                 return {"changed": preview["ready"], "preview": preview}
+            # The record does not say who made the peers equal, so a run whose reply was lost needs the state before it.
+            differed = (earlier is None or earlier["state"] == "not-sent") and not (
+                estate.preview_config_sync(intent, timeout=timeout)["evidence"]["converged"])
             record = estate.apply_config_sync(
                 request, intent, accept_receiving_save=bool(params.get("accept_receiving_save")), timeout=timeout,
             )
@@ -172,7 +175,7 @@ def run(params, check, exchanges=None):
     except ValueError as error:
         raise Failure("The reviewed ConfigSync intent has an invalid revision or field.",
                       code="bigip.key.invalid") from error
-    return {"changed": earlier is None and record["acknowledged"], "sync": record}
+    return {"changed": differed and record["state"] == "satisfied", "sync": record}
 
 
 def main():

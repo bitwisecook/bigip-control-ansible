@@ -18,6 +18,7 @@ class Lab:
     def __init__(self, *, build="99.1.0", peer_revision=PREVIOUS):
         self.build = build
         self.peer_revision = peer_revision
+        self.blocks_reads = True  # after a push
 
     def endpoints(self):
         return {"a": Peer(self, A), "b": Peer(self, B)}
@@ -37,7 +38,7 @@ class Peer(Exchange):
             assert self.name == A
             self.lab.sends += 1
             self.lab.peer_revision = EXPECTED
-            self.lab.reads_blocked = True
+            self.lab.reads_blocked = self.lab.blocks_reads
             raise OSError("fixture dropped the reply after sending")
         if self.lab.reads_blocked and self.name == A:
             raise OSError("fixture writer is temporarily unreachable")

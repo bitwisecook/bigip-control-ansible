@@ -1,8 +1,9 @@
 # Synthetic capabilities
 
-Two tests lose the reply of a write and recover it: an iApps LX activation and a
-ConfigSync push. The library refuses both writes, because no device check has
-qualified them. `tools/sdk.sh fixture` builds a wheel with a synthetic
-capability for each, for the builds that the fixture devices report. Set
-`BIGIP_LX_FIXTURE_CAPABILITY=1` and `BIGIP_CONFIG_SYNC_FIXTURE_CAPABILITY=1`
-with that wheel. Never install it for a real device.
+The library refuses a write that no device check has qualified, already at the
+preview. `tools/sdk.sh fixture` builds a wheel with a synthetic capability for
+each write of these tests, for the builds that the fixture devices report. With
+that wheel, set `BIGIP_FIXTURE_CAPABILITY=1`. The tests then check the previews,
+an iApps LX activation and a ConfigSync push that lose their reply. With the
+wheel of a release, the same tests check that the library refuses the write and
+sends nothing. Never install the fixture wheel for a real device.

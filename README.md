@@ -51,7 +51,8 @@ A module verifies the certificate of the device against the certificate
 authorities of the system. To use your own authority, give its PEM file in
 `ca_file` of the provider. Then only the authorities in that file are trusted.
 The certificate must have the name or the address of `server` in its subject
-alternative name.
+alternative name. Python 3.13 and later also check that a certificate of your own
+authority has the authority key identifier extension.
 
 ```yaml
 bigip:
@@ -61,7 +62,16 @@ bigip:
 
 `validate_certs: false` accepts each certificate. The library then sends no
 secret through the connection. The peers of `config_sync` and `workload_stage`
-also have `ca_file`, and are always verified.
+also have `ca_file`, and are always verified. A certificate that is not trusted
+gives the code `bigip.transport.certificate`, and nothing is sent.
+
+## Time limits
+
+`timeout` of the provider is the limit of one request. `change_timeout` is the
+limit of a whole change, 1800 seconds if you do not set it, because a module, a
+package or the software can take many minutes. If a change takes longer, the task
+fails and does not send it again. The next run of the same task, with the same
+journal, gets its outcome first.
 
 ## Running licence status
 
@@ -275,6 +285,10 @@ generation. The protected parameters can come from Ansible Vault.
 ```
 
 Check mode previews the known service footprint without resolving parameters.
+The parameters have the keys `variables`, `tables` and `lists`, as in iControl
+REST, and each one is a list of entries with a `name`:
+`{variables: [{name: net__port, value: "443"}]}`. BIG-IP accepts a service only
+in the partition of its template, or with a template in `/Common`.
 To reconfigure an existing service, set `iapp.action: reconfigure` and supply
 the reviewed template and new versioned parameters. To retire an existing service, give `iapp: {action: retire, name: /P/shop}`
 with the owner and `accept_irreversible: true`. Check mode shows the service and
@@ -443,7 +457,7 @@ tests/run-playbook.sh
 
 `ANSIBLE_PYTHON` names the Python that runs the modules, if it is not `python3`.
 `BIGIP_CONTROL_PYTHON` is the folder of the package, when it is not installed.
-Two recovery tests need the [synthetic capabilities](tests/fixtures/capability/README.md).
+The previews and the recovery of unqualified writes need the [synthetic capabilities](tests/fixtures/capability/README.md).
 
 ```bash
 BIGIP_CONTROL_GENERATE=../bigip-control-rs/target/debug/bigip-control-generate tests/check-generated.sh

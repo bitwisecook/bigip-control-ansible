@@ -16,6 +16,9 @@ from ansible_collections.bitwisecook.bigip_control.tests.fixture_driver import (
     DO, EXTENSION_PACKAGE, EXTENSION_PREDECESSOR, FOLDER, BaselineExchange, ClassicIAppExchange, ExtensionExchange,
 )
 
+# The wheel of "tools/sdk.sh fixture" has a synthetic record for each write of these tests.
+SYNTHETIC = bool(os.getenv("BIGIP_FIXTURE_CAPABILITY"))
+
 WORKLOAD = """
 version: 1
 application: checkout
@@ -47,6 +50,19 @@ DECLARATION = {
 }
 
 
+def previewed(test, module, inputs, exchange):
+    """The preview of a write that has no capability record, or None with the wheel of a release, which refuses it."""
+    if SYNTHETIC:
+        result = module.run(inputs, True, exchange)
+        test.assertTrue(result["changed"])
+        return result
+    for check in (True, False):
+        with test.assertRaises(host.Failure) as refused:
+            module.run(inputs, check, exchange)
+        test.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
+    return None
+
+
 class MaskTest(unittest.TestCase):
     """Ansible masks each value of a `no_log` document in the whole result."""
 
@@ -67,6 +83,7 @@ class MaskTest(unittest.TestCase):
         self.assertEqual(module.no_log_values, {
             "1500", "192.0.2.1/24", "12345", "fixture-note", "4711", "ro", "quiet", "other", "private/one"})
 
+    @unittest.skipUnless(SYNTHETIC, "the wheel of a release refuses this preview")
     def test_no_result_names_an_snmp_community_of_the_device(self) -> None:
         # DO uses the community string as the name of the object.
         declaration = {**DECLARATION, "Common": {"class": "Tenant", "fixture-new": {"class": "SnmpCommunity"}}}
@@ -78,6 +95,7 @@ class MaskTest(unittest.TestCase):
         for value in ("fixture, community", "community, ", "fixture-new"):
             self.assertNotIn(value, text)
 
+    @unittest.skipUnless(SYNTHETIC, "the wheel of a release refuses this preview")
     def test_the_library_keeps_the_values_of_a_declaration_out_of_the_result(self) -> None:
         values = [f"fixture-value-{number}" for number in range(4)]
         declaration = {**DECLARATION, "Common": {
@@ -152,13 +170,9 @@ class LayersTest(unittest.TestCase):
             exchange = NetworkExchange()
             for service, field, value in (("dns", "search", []), ("ntp", "servers", ["192.0.2.2", "192.0.2.1"])):
                 inputs = params(journal, engine=service, accept_irreversible=True, **{field: value})
-                result = onboarding.run(inputs, True, exchange)
-                self.assertTrue(result["changed"])
-                self.assertEqual(result["preview"]["units"][0]["footprint"], [f"device.management.{service}.{field}"])
-                self.assertEqual(result["preview"]["differences"][0]["edit"]["value"], " ".join(value))
-                with self.assertRaises(host.Failure) as denied:
-                    onboarding.run(inputs, False, exchange)
-                self.assertEqual(denied.exception.result["code"], "bigip.qualify.capability")
+                if result := previewed(self, onboarding, inputs, exchange):
+                    self.assertEqual(result["preview"]["units"][0]["footprint"], [f"device.management.{service}.{field}"])
+                    self.assertEqual(result["preview"]["differences"][0]["edit"]["value"], " ".join(value))
             self.assertEqual(exchange.writes, [])
 
     def test_software_onboarding_previews_inactive_volume_and_checks_qualification(self):
@@ -186,12 +200,8 @@ class LayersTest(unittest.TestCase):
             exchange = SoftwareExchange()
             inputs = params(journal, engine="software", image=image, image_sha256="0123456789abcdef" * 4,
                             volume="HD1.2", accept_irreversible=True)
-            result = onboarding.run(inputs, True, exchange)
-            self.assertTrue(result["changed"])
-            self.assertEqual(result["preview"]["units"][0]["footprint"], ["device.software.volume.HD1.2"])
-            with self.assertRaises(host.Failure) as denied:
-                onboarding.run(inputs, False, exchange)
-            self.assertEqual(denied.exception.result["code"], "bigip.qualify.capability")
+            if result := previewed(self, onboarding, inputs, exchange):
+                self.assertEqual(result["preview"]["units"][0]["footprint"], ["device.software.volume.HD1.2"])
             self.assertEqual(exchange.writes, [])
 
     def test_license_status_uses_the_protected_baseline_read(self):
@@ -311,41 +321,29 @@ class LayersTest(unittest.TestCase):
             exchange = LXExchange()
             for action in ("activate", "delete", "deactivate"):
                 inputs["iapps_lx"]["action"] = action
-                result = workload.run(inputs, True, exchange)
-                self.assertEqual(result["changed"], action != "deactivate")
-                if result["changed"]:
+                if action == "deactivate":
+                    self.assertFalse(workload.run(inputs, True, exchange)["changed"])
+                elif result := previewed(self, workload, inputs, exchange):
                     self.assertEqual(result["preview"]["units"][0]["footprint"], [path])
                     self.assertNotIn("fixture-protected-input", json.dumps(result))
-            inputs["iapps_lx"]["action"] = "activate"
-            with self.assertRaises(host.Failure) as refused:
-                workload.run(inputs, False, exchange)
-            self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
 
             inputs["iapps_lx"] = {"action": "create", "creation": {
                 "name": "new-workload", "template_id": "91f50c46-cbc2-45cc-a086-e9ef9383eb3e",
                 "generation": 9, "inputs_version": "r1", "inputs": {"password": "fixture-protected-input"},
             }}
-            result = workload.run(inputs, True, exchange)
-            self.assertTrue(result["changed"])
-            self.assertEqual(result["preview"]["units"][0]["footprint"], ["/mgmt/shared/iapp/blocks"])
-            self.assertNotIn("fixture-protected-input", json.dumps(result))
-            with self.assertRaises(host.Failure) as refused:
-                workload.run(inputs, False, exchange)
-            self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
+            if result := previewed(self, workload, inputs, exchange):
+                self.assertEqual(result["preview"]["units"][0]["footprint"], ["/mgmt/shared/iapp/blocks"])
+                self.assertNotIn("fixture-protected-input", json.dumps(result))
 
             inputs["iapps_lx"] = {"action": "update_inputs", "block_id": block_id, "input_update": {
                 "inputs_version": "r2", "inputs": {"password": "replacement-input"},
             }}
-            result = workload.run(inputs, True, exchange)
-            self.assertTrue(result["changed"])
-            self.assertEqual(result["preview"]["units"][0]["footprint"], [path])
-            self.assertNotIn("replacement-input", json.dumps(result))
-            self.assertNotIn("fixture-protected-input", json.dumps(result))
-            with self.assertRaises(host.Failure) as refused:
-                workload.run(inputs, False, exchange)
-            self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
+            if result := previewed(self, workload, inputs, exchange):
+                self.assertEqual(result["preview"]["units"][0]["footprint"], [path])
+                self.assertNotIn("replacement-input", json.dumps(result))
+                self.assertNotIn("fixture-protected-input", json.dumps(result))
 
-    @unittest.skipUnless(os.getenv("BIGIP_LX_FIXTURE_CAPABILITY"), "requires synthetic LX fixture capability")
+    @unittest.skipUnless(SYNTHETIC, "requires synthetic LX fixture capability")
     def test_iapps_lx_activation_recovers_only_the_acknowledged_patch(self):
         block_id = "9ec8ded9-3d05-4822-92df-ae6b104a1854"
         path = "/mgmt/shared/iapp/blocks/" + block_id
@@ -381,7 +379,7 @@ class LayersTest(unittest.TestCase):
                 exchange = ActivationExchange(acknowledge)
                 inputs = params(journal, engine="iapps_lx", owner="payments", accept_irreversible=True,
                                 iapps_lx={"block_id": block_id, "action": "activate"})
-                inputs["provider"]["timeout"] = 2
+                inputs["provider"]["change_timeout"] = 2
                 self.assertTrue(workload.run(inputs, True, exchange)["changed"])
                 self.assertEqual(exchange.patches, [])
 
@@ -412,38 +410,32 @@ class LayersTest(unittest.TestCase):
                             iapp={"name": "/P/shop", "template": "/P/web", "generation": 5,
                                   "parameters_version": "r1",
                                   "parameters": {"variables": [{"name": "secret", "value": "private-iapp-fixture"}]}})
-            preview = workload.run(inputs, True, ClassicIAppExchange(exists=False))
-            self.assertTrue(preview["changed"])
-            self.assertEqual(preview["preview"]["units"][0]["footprint"], ["/P/shop.app", "/P/shop.app/shop"])
-            self.assertNotIn("private-iapp-fixture", json.dumps(preview))
-            # The library cannot check how the template stores the inputs.
-            [unchecked] = [text for text in preview["warnings"] if text.startswith("Check this change.")]
-            self.assertIn("a double quote or a backslash", unchecked)
-            with self.assertRaises(host.Failure) as refused:
-                workload.run(inputs, False, ClassicIAppExchange(exists=False))
-            self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
+            if preview := previewed(self, workload, inputs, ClassicIAppExchange(exists=False)):
+                self.assertEqual(preview["preview"]["units"][0]["footprint"], ["/P/shop.app", "/P/shop.app/shop"])
+                self.assertNotIn("private-iapp-fixture", json.dumps(preview))
+                # The library cannot check how the template stores the inputs.
+                [unchecked] = [text for text in preview["warnings"] if text.startswith("Check this change.")]
+                self.assertIn("a double quote or a backslash", unchecked)
+
+            wrong = {**inputs, "iapp": {**inputs["iapp"], "parameters": {"net__port": "private-iapp-fixture"}}}
+            with self.assertRaises(host.Failure) as shape:
+                workload.run(wrong, True, ClassicIAppExchange(exists=False))
+            self.assertIn("variables, tables and lists", str(shape.exception))
+            self.assertNotIn("private-iapp-fixture", str(shape.exception))
 
             inputs["iapp"]["action"] = "reconfigure"
             exchange = ClassicIAppExchange()
-            updated = workload.run(inputs, True, exchange)
-            self.assertTrue(updated["changed"])
-            self.assertNotIn("private-iapp-fixture", json.dumps(updated))
-            with self.assertRaises(host.Failure) as refused:
-                workload.run(inputs, False, exchange)
-            self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
+            if updated := previewed(self, workload, inputs, exchange):
+                self.assertNotIn("private-iapp-fixture", json.dumps(updated))
             self.assertEqual(exchange.writes, [])
 
             inputs["iapp"] = {"name": "/P/shop", "action": "retire"}
             exchange = ClassicIAppExchange(exists=False)
             self.assertFalse(workload.run(inputs, True, exchange)["changed"])
             exchange.exists = True
-            preview = workload.run(inputs, True, exchange)
-            self.assertTrue(preview["changed"])
-            self.assertEqual(preview["preview"]["units"][0]["footprint"], ["/P/shop.app", "/P/shop.app/shop"])
-            self.assertNotIn("private-iapp-fixture", json.dumps(preview))
-            with self.assertRaises(host.Failure) as refused:
-                workload.run(inputs, False, exchange)
-            self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
+            if preview := previewed(self, workload, inputs, exchange):
+                self.assertEqual(preview["preview"]["units"][0]["footprint"], ["/P/shop.app", "/P/shop.app/shop"])
+                self.assertNotIn("private-iapp-fixture", json.dumps(preview))
             self.assertEqual(exchange.writes, [])
 
     def test_native_workload_check_apply_and_recovery_do_not_edit_the_borrowed_pool(self):
@@ -473,8 +465,9 @@ class LayersTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as journal:
             inputs = params(journal, engine="do", declaration=DECLARATION, document_version="v1",
                             accept_irreversible=True)
-            result = onboarding.run(inputs, True, exchange)
-            self.assertTrue(result["changed"])
+            if not (result := previewed(self, onboarding, inputs, exchange)):
+                self.assertEqual(exchange.writes, [])
+                return
             [unit] = result["preview"]["units"]
             self.assertEqual(unit["footprint"], ["device.DO.License"])
             self.assertNotIn("fixture-private-license", json.dumps(result))
@@ -489,9 +482,6 @@ class LayersTest(unittest.TestCase):
                 self.assertIn(result["irreversible_digest"], str(unseen.exception))
                 self.assertIn(result["preview"]["irreversible"][0]["reason"], str(unseen.exception))
             inputs["accepted_effects"] = result["irreversible_digest"]
-            with self.assertRaises(host.Failure) as refused:
-                onboarding.run(inputs, False, exchange)
-            self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
             # A `Provision` class turns off each module that it leaves out.
             modules = {**DECLARATION, "Common": {"class": "Tenant", "modules": {"class": "Provision", "ltm": "minimum"}}}
             shown = onboarding.run({**inputs, "declaration": modules, "document_version": "v2"}, True, exchange)
@@ -510,16 +500,12 @@ class LayersTest(unittest.TestCase):
                 for action in ("install", "uninstall"):
                     with self.subTest(installed=installed, action=action):
                         inputs["package_action"] = action
-                        result = onboarding.run(inputs, True, exchange)
-                        changed = (action == "install") != installed
-                        self.assertEqual(result["changed"], changed)
-                        if changed:
+                        if (action == "install") == installed:
+                            self.assertFalse(onboarding.run(inputs, True, exchange)["changed"])
+                        elif result := previewed(self, onboarding, inputs, exchange):
                             self.assertEqual(
                                 result["preview"]["units"][0]["footprint"], ["device.extension-packages"],
                             )
-                            with self.assertRaises(host.Failure) as refused:
-                                onboarding.run(inputs, False, exchange)
-                            self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
             self.assertEqual(exchange.writes, [])
 
     def test_extension_upgrade_reviews_exact_predecessor_and_replacement(self):
@@ -528,14 +514,10 @@ class LayersTest(unittest.TestCase):
             inputs = params(journal, engine="extension", package_name=EXTENSION_PACKAGE,
                             package_from=EXTENSION_PREDECESSOR, package_action="upgrade",
                             accept_irreversible=True)
-            result = onboarding.run(inputs, True, exchange)
-            self.assertTrue(result["changed"])
-            self.assertEqual(result["preview"]["units"][0]["footprint"], ["device.extension-packages"])
-            self.assertIn(EXTENSION_PREDECESSOR, json.dumps(result["preview"]))
-            self.assertIn(EXTENSION_PACKAGE, json.dumps(result["preview"]))
-            with self.assertRaises(host.Failure) as refused:
-                onboarding.run(inputs, False, exchange)
-            self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
+            if result := previewed(self, onboarding, inputs, exchange):
+                self.assertEqual(result["preview"]["units"][0]["footprint"], ["device.extension-packages"])
+                self.assertIn(EXTENSION_PREDECESSOR, json.dumps(result["preview"]))
+                self.assertIn(EXTENSION_PACKAGE, json.dumps(result["preview"]))
             exchange.blocks = [{"id": exchange.query, "name": "fixture-workload", "state": "BOUND"}]
             with self.assertRaises(host.Failure) as dependent:
                 onboarding.run(inputs, True, exchange)
@@ -551,11 +533,11 @@ class LayersTest(unittest.TestCase):
     def test_native_onboarding_uses_device_provisioning_and_no_workload_write(self):
         exchange = BaselineExchange()
         with tempfile.TemporaryDirectory() as journal:
-            result = onboarding.run(params(journal, engine="native", module="ltm", level="nominal"), True, exchange)
-        self.assertTrue(result["changed"])
-        [unit] = result["preview"]["units"]
-        self.assertEqual(unit["key"]["kind"], "sys/provision")
-        self.assertTrue(result["preview"]["irreversible"])
+            result = previewed(self, onboarding, params(journal, engine="native", module="ltm", level="nominal"), exchange)
+        if result:
+            [unit] = result["preview"]["units"]
+            self.assertEqual(unit["key"]["kind"], "sys/provision")
+            self.assertTrue(result["preview"]["irreversible"])
         self.assertIn("provisioning", exchange.reads)
         self.assertEqual(exchange.writes, [])
 

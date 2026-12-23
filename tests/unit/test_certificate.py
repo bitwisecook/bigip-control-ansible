@@ -105,6 +105,18 @@ class CertificateTest(unittest.TestCase):
             with self.assertRaises(host.Failure) as refused:
                 self.read(**trust)
             self.assertIn("CERTIFICATE_VERIFY_FAILED", str(refused.exception))
+            self.assertEqual(refused.exception.result["code"], "bigip.transport.certificate")
+            self.assertIn("is not trusted, so nothing was sent", str(refused.exception))
+        self.assertEqual(Device.requests, [])
+
+    def test_a_task_that_the_library_runs_names_the_certificate(self) -> None:
+        with self.assertRaises(host.Failure) as refused:
+            host.converge({"name": "/P/web", "state": "present", "provider": {
+                "server": "127.0.0.1", "server_port": self.server.server_port, "user": "admin", "password": "dummy",
+                "timeout": 10, "journal": str(self.path("journal")), "ca_file": str(self.path("other.pem"))}},
+                "ltm/pool", {"description": "one"}, {}, check=False)
+        self.assertEqual(refused.exception.result["code"], "bigip.transport.certificate")
+        self.assertIn("is not trusted, so nothing was sent", str(refused.exception))
         self.assertEqual(Device.requests, [])
 
     def test_a_file_that_gives_no_trust_is_refused(self) -> None:

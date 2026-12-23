@@ -95,6 +95,8 @@ def read(params, driver=None):
     driver = driver or driver_of(params["provider"])
     try:
         answer = driver.send(Request("GET", target, (("Accept", "application/json"),), b""))
+    except BigipError as error:
+        raise Failure(f"The read of {target} failed: {error}", target=target, code=error.code) from error
     except Exception as error:  # noqa: BLE001 - a driver can raise anything; a read reports it
         raise Failure(f"The read of {target} failed: {error}", target=target) from error
     result = {"changed": False, "status": answer.status, "target": target}
