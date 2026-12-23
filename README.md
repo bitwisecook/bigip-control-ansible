@@ -130,14 +130,14 @@ Use the replacement for subsequent management tasks.
 
 ## Declarative Onboarding
 
-**DO can delete VLANs, self IPs and routes in Common that the declaration does not
-name.** A declaration that names one VLAN or one self IP deletes all the others. Check
-mode names each object that DO would delete.
+**DO can delete objects and turn off modules that the declaration does not name.** If the
+declaration names one VLAN, DO deletes the others in Common. If it has a `Provision`
+class, DO turns off each module that the class leaves out. Check mode names the VLANs,
+self IPs, routes, tunnels, SNMP communities and modules that DO would delete or change.
+For other classes, such as trunks, it says that a delete is possible.
 
-**Check mode does not name each module that DO turns off.** If the declaration has a
-`Provision` class, DO sets each module that the class leaves out to `none`. Name each
-VLAN, self IP, route and module that must stay, with its present values. The
-`declaration` option of the module has the details.
+Name each object and module that must stay, with its present values, also if check mode
+does not name it. The `declaration` option of the module has the details.
 
 A deployment needs two things: `accept_irreversible: true`, and `accepted_effects` with
 the digest of the effects that you accept.

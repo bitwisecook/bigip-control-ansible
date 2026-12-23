@@ -447,6 +447,11 @@ class LayersTest(unittest.TestCase):
             with self.assertRaises(host.Failure) as refused:
                 onboarding.run(inputs, False, exchange)
             self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
+            # A `Provision` class turns off each module that it leaves out.
+            modules = {**DECLARATION, "Common": {"class": "Tenant", "modules": {"class": "Provision", "ltm": "minimum"}}}
+            shown = onboarding.run({**inputs, "declaration": modules, "document_version": "v2"}, True, exchange)
+            self.assertIn("change module gtm from nominal to none", " ".join(shown["warnings"]))
+            self.assertNotEqual(shown["irreversible_digest"], inputs["accepted_effects"])
         self.assertIn(DO + "/inspect", exchange.reads)
         self.assertEqual(exchange.writes, [])
 
