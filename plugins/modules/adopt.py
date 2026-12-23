@@ -34,6 +34,9 @@ options:
   managed:
     description:
       - "The fields that the owner manages, by their catalogue names. Empty for the full object."
+      - "The list is a limit. A later task of the same owner that changes another field fails with C(bigip.ownership.unmanaged), and nothing is sent. The list also blocks a delete of the object, which needs the full object."
+      - "A change of an entry is a change of the field that has it, so V(members) covers each member of a pool."
+      - "To add fields, run this module again with the longer list."
     type: list
     elements: str
     default: []

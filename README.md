@@ -321,8 +321,9 @@ offline. Its option is `state_value`.
 The library refuses to delete an object that it cannot restore, such as a pool
 with members. Set `accept_irreversible: true` on the task to accept that.
 
-The library refuses to add or delete an entry until a device check qualifies
-that write. Check mode shows the change.
+The library adds and deletes the members of a pool. For a kind whose entries no
+device check has qualified, it refuses the task and sends nothing. Check mode
+shows the change.
 
 ## DNS objects
 

@@ -134,7 +134,7 @@ class WriteTest(unittest.TestCase):
         self.assertIn('"ratio": 5', result["diff"]["after"])
         self.assertNotEqual(result["diff"]["after"], result["diff"]["before"])
 
-    def test_a_member_that_is_not_there_is_added_only_after_qualification(self) -> None:
+    def test_a_member_that_is_not_there_is_added(self) -> None:
         device = pool_fixture()
         member = {"ltm/pool/members": [{"name": "/P/web3:80", "ratio": 2}]}
         with tempfile.TemporaryDirectory() as journal:
@@ -143,11 +143,14 @@ class WriteTest(unittest.TestCase):
             self.assertTrue(result["changed"])
             self.assertIn("/P/web3:80", result["diff"]["after"])
             self.assertNotIn("/P/web1:8443", result["diff"]["after"])
-            with self.assertRaises(host.Failure) as refused:
-                host.converge(params(journal, name=POOL), "ltm/pool", {}, member,
-                              check=False, driver=device)
-        self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
-        self.assertEqual(device.commits, 0)
+            self.assertEqual(device.commits, 0)
+            for changed in (True, False):
+                done = host.converge(params(journal, name=POOL), "ltm/pool", {}, member,
+                                     check=False, driver=device)
+                self.assertEqual(done["changed"], changed)
+        self.assertEqual(device.commits, 1)
+        self.assertEqual(device.ratio(POOL, "/P/web3:80"), 2)
+        self.assertEqual(device.ratio(POOL, WEB1), 2)
 
     def test_a_member_is_deleted_only_when_the_task_says_absent(self) -> None:
         device = pool_fixture()
@@ -166,15 +169,18 @@ class WriteTest(unittest.TestCase):
                                     absent={"ltm/pool/members": ["/P/web9:80"]}, check=False,
                                     driver=device)
             self.assertFalse(missing["changed"])
-            with self.assertRaises(host.Failure) as refused:
-                host.converge(params(journal, name=POOL), "ltm/pool", {}, {}, absent=gone,
-                              check=False, driver=device)
             with self.assertRaises(host.Failure) as both:
                 host.converge(params(journal, name=POOL), "ltm/pool", {}, member_ratio(2),
                               absent={"ltm/pool/members": [WEB1]}, check=True, driver=device)
-        self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
+            self.assertEqual(device.commits, 0)
+            for changed in (True, False):
+                done = host.converge(params(journal, name=POOL), "ltm/pool", {}, {}, absent=gone,
+                                     check=False, driver=device)
+                self.assertEqual(done["changed"], changed)
         self.assertIn("both adds and deletes", str(both.exception))
-        self.assertEqual(device.commits, 0)
+        self.assertEqual(device.commits, 1)
+        self.assertIsNone(device.ratio(POOL, WEB2))
+        self.assertEqual(device.ratio(POOL, WEB1), 2)
 
     def test_the_pools_of_a_wide_ip_are_parts_of_the_object_module(self) -> None:
         with tempfile.TemporaryDirectory() as journal:
@@ -366,6 +372,32 @@ class AdoptTest(unittest.TestCase):
             self.assertIsNone(gone["claims"][0]["claim"])
         self.assertEqual(device.commits, 1)
         self.assertEqual(device.ratio(POOL, WEB1), 5)
+
+
+    def test_the_managed_fields_of_an_adoption_are_a_limit(self) -> None:
+        device = pool_fixture()
+        mode = {"load-balancing-mode": "ratio-member"}
+        with tempfile.TemporaryDirectory() as journal:
+            def take(managed: list[str]) -> dict[str, Any]:
+                return adopt.run(owned(journal, "shop", kind="ltm/pool", names=[POOL], approval="CHG-1",
+                                       managed=managed), False, device)
+
+            def change(fields: dict[str, Any], **extra: Any) -> dict[str, Any]:
+                return host.converge(owned(journal, "shop", name=POOL, _bigip_task="p\nh\nt", **extra),
+                                     "ltm/pool", fields, {}, check=False, driver=device)
+
+            take(["members"])
+            for fields, extra in ((mode, {}), ({}, {"state": "absent", "accept_irreversible": True})):
+                with self.assertRaises(host.Failure) as blocked:
+                    change(fields, **extra)
+                self.assertEqual(blocked.exception.result["code"], "bigip.ownership.unmanaged")
+            self.assertEqual(device.commits, 0)
+            self.assertTrue(take(["load-balancing-mode", "members"])["changed"])
+            self.assertTrue(change(mode)["changed"])
+            # The full object, with no limit.
+            self.assertTrue(take([])["changed"])
+            self.assertTrue(change({}, state="absent", accept_irreversible=True)["changed"])
+        self.assertEqual(device.commits, 2)
 
 
 class DriverReadTest(unittest.TestCase):
