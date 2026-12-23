@@ -281,14 +281,34 @@ Supply `block_id` and an `input_update` mapping with `inputs_version` and
 `inputs`. The input map must include every input ID. A bound workload can
 restart during its update. Use a new immutable version when inputs change.
 
+## Python library
+
+The modules need the `bigip_control` package on the host that runs them, with
+Python 3.11 or later. `sdk.rev` is the revision of bigip-control-rs that this
+collection is tested with. Build its wheel, then install it:
+
+```bash
+tools/sdk.sh fetch
+tools/sdk.sh build
+python3 -m pip install build/release/*.whl
+```
+
+`BIGIP_CONTROL_SDK` names the SDK checkout, if it is not `../bigip-control-rs`.
+
 ## Tests
 
 ```bash
-BIGIP_CONTROL_PYTHON=../bigip-control-rs/bindings/python/python tests/run-playbook.sh
+tests/run-playbook.sh
 ```
+
+`ANSIBLE_PYTHON` names the Python that runs the modules, if it is not `python3`.
+`BIGIP_CONTROL_PYTHON` is the folder of the package, when it is not installed.
+Two recovery tests need the [synthetic capabilities](tests/fixtures/capability/README.md).
 
 ```bash
 BIGIP_CONTROL_GENERATE=../bigip-control-rs/target/debug/bigip-control-generate tests/check-generated.sh
 ```
 
-`ANSIBLE_PYTHON` names the Python that runs the modules, if it is not `python3`.
+## Package
+
+`tools/package.sh` makes the Galaxy archive in `dist/`. It publishes nothing.
