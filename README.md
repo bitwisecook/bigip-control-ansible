@@ -281,6 +281,14 @@ Supply `block_id` and an `input_update` mapping with `inputs_version` and
 `inputs`. The input map must include every input ID. A bound workload can
 restart during its update. Use a new immutable version when inputs change.
 
+## Entries of an object
+
+A list such as the `members` of a pool names the entries that the task manages.
+An entry that is not there is added, and an entry that is there gets the values
+of the task. The task does not remove an entry that the list omits. The library
+refuses to add an entry until a device check qualifies that write. Check mode
+shows the change.
+
 ## Python library
 
 The modules need the `bigip_control` package on the host that runs them, with

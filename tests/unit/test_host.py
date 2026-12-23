@@ -4,6 +4,7 @@ preview of the library, a change, and a change whose reply is lost."""
 
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from typing import Any
@@ -17,6 +18,7 @@ from ansible_collections.bitwisecook.bigip_control.plugins.modules import (
 )
 from ansible_collections.bitwisecook.bigip_control.tests.fixture_driver import Replay
 from bigip_control import Adaptor, Connection, Providers, RestDriver
+from bigip_control.transport import Exchange, Request, Response
 from bigip_control.transport.fixture import FixtureDevice
 
 POOL = "/P/checkout"
@@ -32,6 +34,30 @@ def params(journal: str, **extra: Any) -> dict[str, Any]:
     provider = {"server": "fixture", "user": "admin", "password": "dummy", "journal": journal,
                 "timeout": 30}
     return {"provider": provider, **extra}
+
+
+class Shell(Exchange):
+    """A device that answers each tmsh command over iControl REST with one text."""
+
+    verifies_tls = True
+
+    def __init__(self, text: str, status: int = 0) -> None:
+        self.text = text
+        self.status = status
+        self.commands: list[str] = []
+
+    def send(self, request: Request) -> Response:
+        headers = (("Content-Type", "application/json"),)
+        if request.target == "/mgmt/tm/sys/version":
+            body: Any = {"entries": {"local": {"nestedStats": {"entries": {
+                "Version": {"description": "21.1.0.4"}, "Build": {"description": "0.0.3"}}}}}}
+        elif request.target.startswith("/mgmt/tm/cm/device"):
+            body = {"items": [{"selfDevice": True, "machineId": "fixture"}]}
+        else:
+            self.commands.append(request.content.decode())
+            body = {"kind": "tm:util:bash:runstate",
+                    "commandResult": f"{self.text}\n__bigip_shell_status={self.status}\n"}
+        return Response(200, headers, json.dumps(body).encode())
 
 
 def pool_fixture() -> FixtureDevice:
@@ -100,15 +126,19 @@ class WriteTest(unittest.TestCase):
         self.assertIn('"ratio": 5', result["diff"]["after"])
         self.assertNotEqual(result["diff"]["after"], result["diff"]["before"])
 
-    def test_a_member_that_is_not_there_is_a_blocker_of_the_library(self) -> None:
+    def test_a_member_that_is_not_there_is_added_only_after_qualification(self) -> None:
         device = pool_fixture()
+        member = {"ltm/pool/members": [{"name": "/P/web3:80", "ratio": 2}]}
         with tempfile.TemporaryDirectory() as journal:
-            with self.assertRaises(host.Failure) as blocked:
-                host.converge(params(journal, name=POOL), "ltm/pool", {},
-                              {"ltm/pool/members": [{"name": "/P/web3:80", "ratio": 2}]},
-                              check=True, driver=device)
-        self.assertEqual(blocked.exception.result["code"], "bigip.units.field")
-        self.assertFalse(blocked.exception.result["changed"])
+            result = host.converge(params(journal, name=POOL), "ltm/pool", {}, member,
+                                   check=True, driver=device)
+            self.assertTrue(result["changed"])
+            self.assertIn("/P/web3:80", result["diff"]["after"])
+            self.assertNotIn("/P/web1:8443", result["diff"]["after"])
+            with self.assertRaises(host.Failure) as refused:
+                host.converge(params(journal, name=POOL), "ltm/pool", {}, member,
+                              check=False, driver=device)
+        self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
         self.assertEqual(device.commits, 0)
 
     def test_a_change_commits_once_and_a_second_run_changes_nothing(self) -> None:
@@ -241,21 +271,22 @@ class DriverReadTest(unittest.TestCase):
         self.assertEqual(len(driver.log), 2)
 
     def test_a_tmsh_read_gives_the_text_and_the_objects(self) -> None:
-        from unittest import mock
+        shell = Shell("ltm pool /P/web {\n    load-balancing-mode round-robin\n}\n")
+        result = tmsh_read.read({"provider": {}, "component": "ltm pool", "name": "/P/web",
+                                 "action": "list"}, shell)
+        self.assertTrue(any("list ltm pool /P/web" in command for command in shell.commands),
+                        shell.commands)
+        [entry] = result["entries"]
+        self.assertEqual((entry["header"], entry["name"]), ("ltm pool /P/web", "/P/web"))
+        self.assertEqual(entry["settings"], [["load-balancing-mode", "round-robin"]])
+        self.assertFalse(result["changed"])
 
-        from bigip_control.driver import tmsh
-
-        output = tmsh.Output("ltm pool /P/web {\n    load-balancing-mode round-robin\n}\n",
-                             ("deprecated",), (),
-                             (tmsh.Entry("ltm pool", "/P/web", "load-balancing-mode round-robin",
-                                         (("load-balancing-mode", "round-robin"),)),))
-        with mock.patch.object(tmsh, "read", return_value=output) as read:
-            result = tmsh_read.read({"provider": {}, "component": "ltm pool", "name": "/P/web",
-                                     "action": "list"}, replay())
-        query = read.call_args.args[1]
-        self.assertEqual((query.component, query.name), ("ltm pool", "/P/web"))
-        self.assertEqual(result["entries"][0]["settings"], [["load-balancing-mode", "round-robin"]])
-        self.assertEqual(result["tmsh_warnings"], ["deprecated"])
+    def test_a_tmsh_read_that_the_device_refuses_fails_the_task(self) -> None:
+        shell = Shell("01020036:3: The requested Pool (/P/gone) was not found.\n", status=1)
+        with self.assertRaises(host.Failure) as refused:
+            tmsh_read.read({"provider": {}, "component": "ltm pool", "name": "/P/gone",
+                            "action": "list"}, shell)
+        self.assertIn("code", refused.exception.result)
 
 
 class KindModuleTest(unittest.TestCase):

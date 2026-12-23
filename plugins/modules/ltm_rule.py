@@ -126,7 +126,7 @@ VERSION = 1
 
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
-    "definition": {"field": "definition", "type": "str"},
+    "definition": {"field": "code", "type": "str"},
     "action": {"field": "action", "type": "str", "device_default": "none"},
     "app_service": {"field": "app-service", "type": "str"},
     "definition_checksum": {"field": "definition-checksum", "type": "str"},

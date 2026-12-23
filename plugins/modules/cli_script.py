@@ -120,7 +120,7 @@ VERSION = 1
 
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
-    "definition": {"field": "definition", "type": "str"},
+    "definition": {"field": "code", "type": "str"},
     "app_service": {"field": "app-service", "type": "str"},
     "description": {"field": "description", "type": "str"},
     "ignore_verification": {

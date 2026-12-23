@@ -93,7 +93,7 @@ VERSION = 1
 
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
-    "definition": {"field": "definition", "type": "str"},
+    "definition": {"field": "code", "type": "str"},
     "app_service": {"field": "app-service", "type": "str"},
     "check": {"field": "check", "type": "str"},
     "tm_partition": {"field": "tm-partition", "type": "str"},

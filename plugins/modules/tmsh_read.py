@@ -93,6 +93,7 @@ from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host imp
 
 def read(params, driver=None):
     """One tmsh read."""
+    from bigip_control import Connection, TmshDriver
     from bigip_control.driver import tmsh
     from bigip_control.errors import BigipError
 
@@ -103,7 +104,9 @@ def read(params, driver=None):
         without_defaults=bool(params.get("without_defaults")),
     )
     try:
-        output = tmsh.read(driver or driver_of(params["provider"]), query)
+        exchange = driver or driver_of(params["provider"])
+        native = TmshDriver(Connection.shell_over_rest(Connection.exchange(exchange)))
+        output = tmsh.read(native, query)
     except BigipError as error:
         raise failure(error) from error
     entries = None if output.entries is None else [
