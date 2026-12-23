@@ -100,6 +100,10 @@ options:
     description:
     - Event correlation.
     type: bool
+  enable_behavioral_enforcement:
+    description:
+    - Behavioural enforcement.
+    type: bool
   maximum_cookie_header_length:
     description:
     - Maximum cookie header length.
@@ -108,6 +112,18 @@ options:
     description:
     - Maximum HTTP header length.
     type: str
+  database_protection_enabled:
+    description:
+    - Database protection.
+    type: bool
+  database_protection_user_source:
+    description:
+    - Source of the user for database protection.
+    type: str
+  inspect_http_uploads:
+    description:
+    - Inspect file uploads for viruses.
+    type: bool
   fully_automatic_learning:
     description:
     - Fully automatic policy building.
@@ -123,6 +139,58 @@ options:
   signature_staging:
     description:
     - Signature staging.
+    type: bool
+  data_guard_enabled:
+    description:
+    - Data guard.
+    type: bool
+  data_guard_credit_card_numbers:
+    description:
+    - 'Data guard: credit card numbers.'
+    type: bool
+  data_guard_us_social_security_numbers:
+    description:
+    - 'Data guard: US social security numbers.'
+    type: bool
+  data_guard_custom_patterns:
+    description:
+    - 'Data guard: custom patterns.'
+    type: bool
+  data_guard_exception_patterns:
+    description:
+    - 'Data guard: exception patterns.'
+    type: bool
+  data_guard_file_content_detection:
+    description:
+    - 'Data guard: file content detection.'
+    type: bool
+  data_guard_mask_data:
+    description:
+    - 'Data guard: mask the data.'
+    type: bool
+  data_guard_enforcement_mode:
+    description:
+    - 'Data guard: URLs that it applies to.'
+    type: str
+  data_guard_last_ccn_digits_to_expose:
+    description:
+    - 'Data guard: last digits of a card number to show.'
+    type: int
+  data_guard_last_ssn_digits_to_expose:
+    description:
+    - 'Data guard: last digits of a social security number to show.'
+    type: int
+  csrf_protection_enabled:
+    description:
+    - CSRF protection.
+    type: bool
+  csrf_expiration_time:
+    description:
+    - CSRF token expiration, in seconds.
+    type: int
+  csrf_ssl_only:
+    description:
+    - CSRF protection for HTTPS only.
     type: bool
   urls:
     description:
@@ -309,6 +377,30 @@ options:
         - Mask value in logs.
         - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
+      auto_detect_binary_value:
+        description:
+        - Detect a binary value.
+        type: bool
+      decode_value_as_base64:
+        description:
+        - Base64 decoding of the value.
+        type: str
+      html_normalization:
+        description:
+        - HTML normalisation.
+        type: bool
+      normalization_violations:
+        description:
+        - Violations of normalisation.
+        type: bool
+      percent_decoding:
+        description:
+        - Percent decoding.
+        type: bool
+      url_normalization:
+        description:
+        - URL normalisation.
+        type: bool
       state:
         description:
         - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
@@ -366,6 +458,14 @@ options:
         description:
         - HttpOnly.
         - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      decode_value_as_base64:
+        description:
+        - Base64 decoding of the value.
+        type: str
+      mask_value_in_logs:
+        description:
+        - Mask value in logs.
         type: bool
       state:
         description:
@@ -635,6 +735,10 @@ OPTIONS = {
     "trigger_asm_irule_event": {"field": "trigger-asm-irule-event", "type": "str"},
     "trust_xff": {"field": "trust-xff", "type": "bool"},
     "enable_event_correlation": {"field": "enable-event-correlation", "type": "bool"},
+    "enable_behavioral_enforcement": {
+        "field": "enable-behavioral-enforcement",
+        "type": "bool",
+    },
     "maximum_cookie_header_length": {
         "field": "maximum-cookie-header-length",
         "type": "str",
@@ -643,6 +747,15 @@ OPTIONS = {
         "field": "maximum-http-header-length",
         "type": "str",
     },
+    "database_protection_enabled": {
+        "field": "database-protection-enabled",
+        "type": "bool",
+    },
+    "database_protection_user_source": {
+        "field": "database-protection-user-source",
+        "type": "str",
+    },
+    "inspect_http_uploads": {"field": "inspect-http-uploads", "type": "bool"},
     "fully_automatic_learning": {"field": "fully-automatic-learning", "type": "bool"},
     "learning_mode": {"field": "learning-mode", "type": "str"},
     "minimum_accuracy_for_auto_added_signatures": {
@@ -650,6 +763,43 @@ OPTIONS = {
         "type": "str",
     },
     "signature_staging": {"field": "signature-staging", "type": "bool"},
+    "data_guard_enabled": {"field": "data-guard-enabled", "type": "bool"},
+    "data_guard_credit_card_numbers": {
+        "field": "data-guard-credit-card-numbers",
+        "type": "bool",
+    },
+    "data_guard_us_social_security_numbers": {
+        "field": "data-guard-us-social-security-numbers",
+        "type": "bool",
+    },
+    "data_guard_custom_patterns": {
+        "field": "data-guard-custom-patterns",
+        "type": "bool",
+    },
+    "data_guard_exception_patterns": {
+        "field": "data-guard-exception-patterns",
+        "type": "bool",
+    },
+    "data_guard_file_content_detection": {
+        "field": "data-guard-file-content-detection",
+        "type": "bool",
+    },
+    "data_guard_mask_data": {"field": "data-guard-mask-data", "type": "bool"},
+    "data_guard_enforcement_mode": {
+        "field": "data-guard-enforcement-mode",
+        "type": "str",
+    },
+    "data_guard_last_ccn_digits_to_expose": {
+        "field": "data-guard-last-ccn-digits-to-expose",
+        "type": "int",
+    },
+    "data_guard_last_ssn_digits_to_expose": {
+        "field": "data-guard-last-ssn-digits-to-expose",
+        "type": "int",
+    },
+    "csrf_protection_enabled": {"field": "csrf-protection-enabled", "type": "bool"},
+    "csrf_expiration_time": {"field": "csrf-expiration-time", "type": "int"},
+    "csrf_ssl_only": {"field": "csrf-ssl-only", "type": "bool"},
     "urls": {
         "field": "urls",
         "type": "list",
@@ -777,6 +927,21 @@ OPTIONS = {
                 "type": "bool",
                 "device_default": "false",
             },
+            "auto_detect_binary_value": {
+                "field": "auto-detect-binary-value",
+                "type": "bool",
+            },
+            "decode_value_as_base64": {
+                "field": "decode-value-as-base64",
+                "type": "str",
+            },
+            "html_normalization": {"field": "html-normalization", "type": "bool"},
+            "normalization_violations": {
+                "field": "normalization-violations",
+                "type": "bool",
+            },
+            "percent_decoding": {"field": "percent-decoding", "type": "bool"},
+            "url_normalization": {"field": "url-normalization", "type": "bool"},
         },
     },
     "cookies": {
@@ -817,6 +982,11 @@ OPTIONS = {
                 "type": "bool",
                 "device_default": "false",
             },
+            "decode_value_as_base64": {
+                "field": "decode-value-as-base64",
+                "type": "str",
+            },
+            "mask_value_in_logs": {"field": "mask-value-in-logs", "type": "bool"},
         },
     },
     "filetypes": {

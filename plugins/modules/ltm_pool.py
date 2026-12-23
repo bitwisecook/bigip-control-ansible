@@ -41,6 +41,11 @@ options:
     - Accept a change that the library cannot undo, such as the delete of a pool with members. Without it, the library refuses that change.
     type: bool
     default: false
+  allow_nat:
+    description:
+    - Allow NAT.
+    - If the task does not give it, the module does not change it. The device uses V(yes) when nothing is set.
+    type: str
   description:
     description:
     - Description.
@@ -50,6 +55,11 @@ options:
     - Load balancing method.
     - If the task does not give it, the module does not change it. The device uses V(round-robin) when nothing is set.
     type: str
+  min_active_members:
+    description:
+    - Priority group activation.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
+    type: int
   monitor:
     description:
     - Health monitors.
@@ -74,9 +84,19 @@ options:
         - Address.
         - Only a replacement of the object changes it.
         type: str
+      connection_limit:
+        description:
+        - Connection limit.
+        - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
+        type: int
       description:
         description:
         - Description.
+        type: str
+      rate_limit:
+        description:
+        - Connection rate limit.
+        - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
         type: str
       priority_group:
         description:
@@ -102,11 +122,6 @@ options:
         description:
         - app-service.
         type: str
-      connection_limit:
-        description:
-        - connection-limit.
-        - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
-        type: int
       dynamic_ratio:
         description:
         - dynamic-ratio.
@@ -121,11 +136,6 @@ options:
         description:
         - logging.
         - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-        type: str
-      rate_limit:
-        description:
-        - rate-limit.
-        - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
         type: str
       state_value:
         description:
@@ -150,11 +160,6 @@ options:
         - present
         - absent
         default: present
-  allow_nat:
-    description:
-    - allow-nat.
-    - If the task does not give it, the module does not change it. The device uses V(yes) when nothing is set.
-    type: str
   allow_snat:
     description:
     - allow-snat.
@@ -197,11 +202,6 @@ options:
     - link-qos-to-server.
     - If the task does not give it, the module does not change it. The device uses V(65535) when nothing is set.
     type: str
-  min_active_members:
-    description:
-    - min-active-members.
-    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
-    type: int
   min_up_members:
     description:
     - min-up-members.
@@ -299,11 +299,17 @@ VERSION = 1
 
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
+    "allow_nat": {"field": "allow-nat", "type": "str", "device_default": "yes"},
     "description": {"field": "description", "type": "str"},
     "load_balancing_mode": {
         "field": "load-balancing-mode",
         "type": "str",
         "device_default": "round-robin",
+    },
+    "min_active_members": {
+        "field": "min-active-members",
+        "type": "int",
+        "device_default": "0",
     },
     "monitor": {"field": "monitor", "type": "str"},
     "members": {
@@ -315,7 +321,17 @@ OPTIONS = {
             "name": {"field": None, "type": "str", "required": True},
             "node": {"field": "node", "type": "str"},
             "address": {"field": "address", "type": "str", "replace_only": True},
+            "connection_limit": {
+                "field": "connection-limit",
+                "type": "int",
+                "device_default": "0",
+            },
             "description": {"field": "description", "type": "str"},
+            "rate_limit": {
+                "field": "rate-limit",
+                "type": "str",
+                "device_default": "disabled",
+            },
             "priority_group": {
                 "field": "priority-group",
                 "type": "int",
@@ -329,11 +345,6 @@ OPTIONS = {
                 "device_default": "user-enabled",
             },
             "app_service": {"field": "app-service", "type": "str"},
-            "connection_limit": {
-                "field": "connection-limit",
-                "type": "int",
-                "device_default": "0",
-            },
             "dynamic_ratio": {
                 "field": "dynamic-ratio",
                 "type": "int",
@@ -349,7 +360,6 @@ OPTIONS = {
                 "type": "str",
                 "device_default": "disabled",
             },
-            "rate_limit": {"field": "rate-limit", "type": "str", "device_default": "0"},
             "state_value": {"field": "state", "type": "str"},
             "traffic_acceleration_status": {
                 "field": "traffic-acceleration-status",
@@ -359,7 +369,6 @@ OPTIONS = {
             "profiles": {"field": "profiles", "type": "list", "elements": "str"},
         },
     },
-    "allow_nat": {"field": "allow-nat", "type": "str", "device_default": "yes"},
     "allow_snat": {"field": "allow-snat", "type": "str", "device_default": "yes"},
     "app_service": {"field": "app-service", "type": "str"},
     "autoscale_group_id": {"field": "autoscale-group-id", "type": "str"},
@@ -388,11 +397,6 @@ OPTIONS = {
         "field": "link-qos-to-server",
         "type": "str",
         "device_default": "65535",
-    },
-    "min_active_members": {
-        "field": "min-active-members",
-        "type": "int",
-        "device_default": "0",
     },
     "min_up_members": {"field": "min-up-members", "type": "int", "device_default": "0"},
     "min_up_members_action": {

@@ -371,6 +371,9 @@ class LayersTest(unittest.TestCase):
             self.assertTrue(preview["changed"])
             self.assertEqual(preview["preview"]["units"][0]["footprint"], ["/P/shop.app", "/P/shop.app/shop"])
             self.assertNotIn("private-iapp-fixture", json.dumps(preview))
+            # The library cannot check how the template stores the inputs.
+            [unchecked] = [text for text in preview["warnings"] if text.startswith("Check this change.")]
+            self.assertIn("a double quote or a backslash", unchecked)
             with self.assertRaises(host.Failure) as refused:
                 workload.run(inputs, False, ClassicIAppExchange(exists=False))
             self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
@@ -430,6 +433,7 @@ class LayersTest(unittest.TestCase):
             [unit] = result["preview"]["units"]
             self.assertEqual(unit["footprint"], ["device.DO.License"])
             self.assertNotIn("fixture-private-license", json.dumps(result))
+            self.assertIn("remove VLAN /Common/later", " ".join(result["warnings"]))
             # Nobody has accepted the effects that the preview shows.
             self.assertEqual(len(result["warnings"]), len(result["preview"]["irreversible"]))
             for accepted in (None, "0123456789abcdef"):

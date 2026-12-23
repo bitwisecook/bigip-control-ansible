@@ -131,13 +131,16 @@ Use the replacement for subsequent management tasks.
 ## Declarative Onboarding
 
 **DO can delete VLANs, self IPs and routes in Common that the declaration does not
-name, and check mode does not say so.** A declaration that names one VLAN or one self
-IP can delete all the others. Name each one that must stay, with its present values.
-The `declaration` option of the module has the details.
+name.** A declaration that names one VLAN or one self IP deletes all the others. Check
+mode names each object that DO would delete.
 
-DO can also have other effects that cannot be undone. The task therefore needs two things to deploy:
-`accept_irreversible: true`, and `accepted_effects` with the digest of the effects
-that you accept.
+**Check mode does not name each module that DO turns off.** If the declaration has a
+`Provision` class, DO sets each module that the class leaves out to `none`. Name each
+VLAN, self IP, route and module that must stay, with its present values. The
+`declaration` option of the module has the details.
+
+A deployment needs two things: `accept_irreversible: true`, and `accepted_effects` with
+the digest of the effects that you accept.
 
 1. Run the task in check mode. It gives each effect as a warning, and the digest as
    `irreversible_digest`.
@@ -339,17 +342,14 @@ offline. Its option is `state_value`.
 The library refuses to delete an object that it cannot restore, such as a pool
 with members. Set `accept_irreversible: true` on the task to accept that.
 
-**A change of an existing pool member can reset settings of all members of the pool.**
-BIG-IP replaces the full list of members, and each field that the library does not send
-goes back to its default, for example `description`, `priorityGroup`, `connectionLimit`
-or the monitor of a member. This happens also when you change only one `ratio`. The
-task reports success, the preview in check mode does not show the loss, and a revert is not expected
-to bring the fields back. If the pool has a monitor, the change can fail with
-`bigip.rest.400` instead. To add or delete a member does not cause this.
+**Older SDK revisions reset settings of pool members.** With an SDK up to `449e3626`,
+a change of an existing pool member over REST reset `description`, `priorityGroup`,
+`connectionLimit` and the own monitor of every member in the pool, and the task reported
+success. The SDK revision of this repository changes only the member that you name.
 
-Until the library has a fix, change an existing member with Ansible only if no member
-of that pool has settings other than those you give here. Else change it with another
-tool.
+If you used an older build, compare the members of each pool that it changed with an
+archive from before that change. The journal does not have the lost values. The file
+`docs/design/errors.md` of the SDK says how to find such a run.
 
 The library adds and deletes the members of a pool. For a kind whose entries no
 device check has qualified, it refuses the task and sends nothing. Check mode

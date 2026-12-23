@@ -158,6 +158,8 @@ from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host imp
     driver_of,
     failure,
     management_authority,
+    show_preview,
+    warn,
 )
 
 
@@ -255,6 +257,9 @@ def run(params, check, exchanges=None):
                 previews = tx.preview(timeout=timeout)
             result["preview"] = {name: preview.as_dict() for name, preview in previews.items()}
             for authority, preview in previews.items():
+                shown = {}
+                show_preview(preview, shown)
+                result.setdefault("warnings", []).extend(f"{authority}: {text}" for text in shown.get("warnings", []))
                 if preview.blockers:
                     raise failure(preview.blockers[0], authority=authority, **result)
             result["changed"] = any(preview.units for preview in previews.values())
@@ -305,8 +310,8 @@ def main():
     try:
         result = run(module.params, module.check_mode)
     except Failure as err:
-        module.fail_json(**err.result)
-    module.exit_json(**result)
+        module.fail_json(**warn(module, err.result))
+    module.exit_json(**warn(module, result))
 
 
 if __name__ == "__main__":

@@ -76,6 +76,13 @@ class BaselineExchange(Exchange):
             return self.reply([{"result": {"status": "OK", "code": 200}, "declaration": {
                 "class": "DO", "declaration": {"class": "Device", "schemaVersion": "1.9.0", "Common": {"class": "Tenant"}}
             }}])
+        # Another tool made the VLAN "later" after DO recorded the device.
+        if request.target == DO + "/config":
+            return self.reply([{"Common": {"VLAN": {"first": {"name": "first"}}, "Provision": {"ltm": "minimum"}}}])
+        if request.target == "/mgmt/tm/net/vlan":
+            return self.reply({"items": [{"name": name, "partition": "Common"} for name in ("first", "later")]})
+        if request.target in ("/mgmt/tm/net/self", "/mgmt/tm/net/route", "/mgmt/tm/sys/provision"):
+            return self.reply({"items": []})
         if request.target == "/mgmt/tm/sys/license":
             entries = {
                 "licensedVersion": {"description": "21.1.0"},

@@ -41,6 +41,11 @@ options:
     - Accept a change that the library cannot undo, such as the delete of a pool with members. Without it, the library refuses that change.
     type: bool
     default: false
+  address_status:
+    description:
+    - Address status. Controls whether this virtual contributes to the health shown for its virtual address.
+    - If the task does not give it, the module does not change it. The device uses V(yes) when nothing is set.
+    type: str
   description:
     description:
     - Description. Operator-supplied description.
@@ -91,11 +96,6 @@ options:
     description:
     - ACME HTTP-01 challenge.
     - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  address_status:
-    description:
-    - address-status. Controls whether this virtual contributes to the health shown for its virtual address.
-    - If the task does not give it, the module does not change it. The device uses V(yes) when nothing is set.
     type: str
   app_service:
     description:
@@ -375,6 +375,11 @@ VERSION = 1
 
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
+    "address_status": {
+        "field": "address-status",
+        "type": "str",
+        "device_default": "yes",
+    },
     "description": {"field": "description", "type": "str"},
     "destination": {"field": "destination", "type": "str"},
     "ip_protocol": {"field": "ip-protocol", "type": "str", "device_default": "any"},
@@ -393,11 +398,6 @@ OPTIONS = {
         "field": "acmev2-challenge",
         "type": "str",
         "device_default": "disabled",
-    },
-    "address_status": {
-        "field": "address-status",
-        "type": "str",
-        "device_default": "yes",
     },
     "app_service": {"field": "app-service", "type": "str"},
     "auto_lasthop": {

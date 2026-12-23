@@ -46,6 +46,11 @@ options:
     - Address.
     - Only a replacement of the object changes it.
     type: str
+  connection_limit:
+    description:
+    - Connection limit.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
+    type: int
   description:
     description:
     - Description.
@@ -64,11 +69,6 @@ options:
     description:
     - app-service.
     type: str
-  connection_limit:
-    description:
-    - connection-limit.
-    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
-    type: int
   dynamic_ratio:
     description:
     - dynamic-ratio.
@@ -136,15 +136,15 @@ VERSION = 1
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
     "address": {"field": "address", "type": "str", "replace_only": True},
-    "description": {"field": "description", "type": "str"},
-    "monitor": {"field": "monitor", "type": "str", "device_default": "default"},
-    "ratio": {"field": "ratio", "type": "int", "device_default": "1"},
-    "app_service": {"field": "app-service", "type": "str"},
     "connection_limit": {
         "field": "connection-limit",
         "type": "int",
         "device_default": "0",
     },
+    "description": {"field": "description", "type": "str"},
+    "monitor": {"field": "monitor", "type": "str", "device_default": "default"},
+    "ratio": {"field": "ratio", "type": "int", "device_default": "1"},
+    "app_service": {"field": "app-service", "type": "str"},
     "dynamic_ratio": {"field": "dynamic-ratio", "type": "int", "device_default": "1"},
     "logging": {"field": "logging", "type": "str", "device_default": "disabled"},
     "tm_partition": {

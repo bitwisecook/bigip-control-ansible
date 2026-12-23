@@ -51,7 +51,6 @@ options:
   parts:
     description:
       - "The parts, by their kind, such as V(ltm/pool/members): a list of dicts with C(name) and the value of each field."
-      - B(A change of an existing pool member can reset settings of all members of the pool, and check mode does not show it.) The README of the collection has the details. To add or delete a member does not cause this.
     type: dict
     default: {}
   absent_parts:

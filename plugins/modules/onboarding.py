@@ -37,8 +37,9 @@ options:
     description:
       - A DO device declaration when O(engine=do).
       - Supply the immutable declaration for O(document_version) with asynchronous submission enabled.
-      - B(DO can delete VLANs, self IPs and routes in Common that the declaration does not name, and the preview and check mode do not say so.) A declaration that names one VLAN or one self IP can delete all the others. This includes objects that DO recorded at its first deployment and that nobody changed.
-      - A declaration that names none can delete those that another tool added after that deployment, and can reset the level of a module, which restarts services.
+      - B(DO can delete VLANs, self IPs and routes in Common that the declaration does not name.) A declaration that names one VLAN or one self IP deletes all the others. This includes objects that DO recorded at its first deployment and that nobody changed.
+      - A declaration that names none can delete those that another tool added after that deployment. Check mode names each such object in RV(irreversible), or says that the effects are unknown.
+      - B(Check mode does not name each module that DO turns off.) If the declaration has a C(Provision) class, DO sets each module that the class leaves out to V(none). This restarts services and can stop traffic. Check mode also does not compare other classes, such as trunks and tunnels.
       - A deployment that DO rolls back also interrupts traffic for some seconds, because DO deletes the VLANs and self IPs before it makes them again.
       - Before each deployment, list the VLANs, self IPs, routes and module levels of the device. Name in the declaration each one that must stay, with its present values.
     type: dict
@@ -99,7 +100,7 @@ options:
   accepted_effects:
     description:
       - The RV(irreversible_digest) of the effects that you accept when O(engine=do). Check mode gives it, and so does a task that has O(accept_irreversible=true) without it. That task fails and sends nothing.
-      - The digest is of the effects, so one value fits each device that has the same ones. If the preview of a device shows another effect, the task fails and names it. The preview does not show the VLANs, self IPs and routes that DO would delete, so the digest does not protect them.
+      - The digest is of the effects, so one value fits each device that has the same ones. If the preview of a device shows another effect, the task fails and names it. The digest does not cover what the preview cannot show, such as a module that the C(Provision) class of the declaration leaves out.
     type: str
 """
 

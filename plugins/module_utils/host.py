@@ -362,14 +362,18 @@ def execute(tx: Any, tasks: Tasks, task: str, timeout: float, result: dict[str, 
     result.update(details)
 
 
-def show_irreversible(preview: Any, result: dict[str, Any]) -> None:
-    """Adds a warning for each effect of the preview that the library cannot undo. The digest
-    of the effects is the same on each device that has the same ones."""
+def show_preview(preview: Any, result: dict[str, Any]) -> None:
+    """Adds a warning for each effect of the preview that the library cannot undo, and the
+    warnings of the library. The digest is of the effects only, so it is the same on each device
+    that has the same ones."""
     notes = [f"{note['target']}: {note['reason']}" for note in preview.irreversible]
     if notes:
         result["irreversible"] = notes
         result["irreversible_digest"] = hashlib.sha256(json.dumps(sorted(notes)).encode()).hexdigest()[:16]
         result["warnings"] = [f"This change cannot be undone. {note}" for note in notes]
+    unchecked = [f"Check this change. {note['target']}: {note['reason']}" for note in preview.warnings]
+    if unchecked:
+        result["warnings"] = result.get("warnings", []) + unchecked
 
 
 def warn(module: Any, result: dict[str, Any]) -> dict[str, Any]:
@@ -432,7 +436,7 @@ def layer_transaction(
             "changed": bool(preview.units),
             "diff": diff(None, preview),
         }
-        show_irreversible(preview, result)
+        show_preview(preview, result)
         if earlier is not None:
             result["earlier"] = earlier
         if preview.blockers:
@@ -546,7 +550,7 @@ def converge(
             "changed": changes(preview),
             "diff": diff(before, preview),
         }
-        show_irreversible(preview, result)
+        show_preview(preview, result)
         if earlier:
             result["earlier"] = earlier
         if preview.blockers:

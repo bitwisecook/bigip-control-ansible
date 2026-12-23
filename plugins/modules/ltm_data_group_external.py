@@ -44,6 +44,7 @@ options:
   external_file_name:
     description:
     - File.
+    - Only a replacement of the object changes it.
     type: str
   app_service:
     description:
@@ -99,7 +100,11 @@ VERSION = 1
 
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
-    "external_file_name": {"field": "external-file-name", "type": "str"},
+    "external_file_name": {
+        "field": "external-file-name",
+        "type": "str",
+        "replace_only": True,
+    },
     "app_service": {"field": "app-service", "type": "str"},
     "description": {"field": "description", "type": "str"},
     "tm_partition": {
