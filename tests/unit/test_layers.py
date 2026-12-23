@@ -74,7 +74,7 @@ class MaskTest(unittest.TestCase):
             shown = onboarding.run({"provider": params(journal)["provider"], "engine": "do", "declaration": declaration,
                                     "document_version": "v1"}, True, BaselineExchange())
         text = json.dumps(shown, default=str)
-        self.assertIn("remove SnmpCommunity /Common/(hidden), ", " ".join(shown["warnings"]) + ", ")
+        self.assertIn("(names are hidden; the device has 1, and the document names 1)", " ".join(shown["warnings"]))
         for value in ("fixture, community", "community, ", "fixture-new"):
             self.assertNotIn(value, text)
 

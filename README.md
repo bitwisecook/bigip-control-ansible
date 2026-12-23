@@ -133,9 +133,11 @@ Use the replacement for subsequent management tasks.
 **DO can delete objects and turn off modules that the declaration does not name.** If the
 declaration names one VLAN, DO deletes the others in Common. If it has a `Provision`
 class, DO turns off each module that the class leaves out. Check mode names the VLANs,
-self IPs, routes, tunnels, SNMP communities and modules that DO would delete or change.
-For other classes, such as trunks, it says that a delete is possible. The name of an SNMP
-community is hidden, because DO uses the community string as the name.
+self IPs, routes, tunnels and modules that DO would delete or change.
+For other classes, such as trunks, it says that a delete is possible. It gives only the
+number of SNMP communities, because DO uses the community string as the name. If somebody
+replaces one community with another after the check, their number stays the same and the
+deployment does not notice.
 
 Name each object and module that must stay, with its present values, also if check mode
 does not name it. The `declaration` option of the module has the details.
@@ -149,6 +151,14 @@ the digest of the effects that you accept.
 
 Without the right digest, the task fails, names the effects and sends nothing. One
 digest fits each device that has the same effects.
+
+**From an earlier build.** Two things apply to a build with an SDK before `ef88c8e6`:
+
+- Finish each open DO run before you update, with the same task. The library refuses an
+  older draft, and the task must preview it again.
+- The journal and the task output of such a build can have the SNMP community strings of the
+  device in plain text. If you used DO with it, change each community string of that device.
+  A new build does not remove the strings from the old files.
 
 ## Management DNS and NTP
 
