@@ -37,6 +37,8 @@ options:
     description:
       - A DO device declaration when O(engine=do).
       - Supply the immutable declaration for O(document_version) with asynchronous submission enabled.
+      - DO can delete objects that the declaration does not name. It goes back to the configuration that it recorded at its first deployment, so it can delete a VLAN or self IP that another tool added later, and reset the level of a module. The preview and check mode do not show this.
+      - Before each deployment, compare the reply of C(GET /mgmt/shared/declarative-onboarding/config) with the device, and name in the declaration what must stay. That reply can hold secrets.
     type: dict
   document_version:
     description:
