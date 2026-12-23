@@ -36,6 +36,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install 'maturin>=1.16,<2'
+      # The generator refuses another version of its formatter than the SDK names.
+      - name: Install the formatter of the generator
+        run: |
+          version=$(grep -A3 '^name = "ruff"' ../bigip-control-rs/bindings/generator/formatters.toml | awk -F'"' '/^version/ {print $2}')
+          python -m pip install "ruff==$version"
       - name: Check the generated modules
         run: |
           cargo build --quiet --locked --manifest-path ../bigip-control-rs/Cargo.toml -p bigip-control-generator
