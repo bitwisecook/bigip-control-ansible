@@ -74,7 +74,8 @@ class BaselineExchange(Exchange):
             return self.reply([])
         if request.target == DO + "/inspect":
             return self.reply([{"result": {"status": "OK", "code": 200}, "declaration": {
-                "class": "DO", "declaration": {"class": "Device", "schemaVersion": "1.9.0", "Common": {"class": "Tenant"}}
+                "class": "DO", "declaration": {"class": "Device", "schemaVersion": "1.9.0", "Common": {
+                    "class": "Tenant", "fixture, community": {"class": "SnmpCommunity", "name": "fixture, community"}}}
             }}])
         # Another tool made the VLAN "later" after DO recorded the device.
         if request.target == DO + "/config":

@@ -158,6 +158,7 @@ from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host imp
     driver_of,
     failure,
     management_authority,
+    hide_communities,
     show_preview,
     warn,
 )
@@ -255,7 +256,7 @@ def run(params, check, exchanges=None):
                 previews, result["config_sync"] = tx.preview_with_sync(timeout=timeout)
             else:
                 previews = tx.preview(timeout=timeout)
-            result["preview"] = {name: preview.as_dict() for name, preview in previews.items()}
+            result["preview"] = {name: hide_communities(preview.as_dict()) for name, preview in previews.items()}
             for authority, preview in previews.items():
                 shown = {}
                 show_preview(preview, shown)

@@ -367,65 +367,83 @@ def show_preview(preview: Any, result: dict[str, Any]) -> None:
     """Adds a warning for each effect of the preview that the library cannot undo, and the
     warnings of the library. The digest is of the effects only, so it is the same on each device
     that has the same ones."""
-    notes = [f"{note['target']}: {note['reason']}" for note in preview.irreversible]
+    notes = [f"{note['target']}: {hide_communities(note['reason'])}" for note in preview.irreversible]
     if notes:
         result["irreversible"] = notes
-        result["irreversible_digest"] = hashlib.sha256(json.dumps(sorted(notes)).encode()).hexdigest()[:16]
+        # Letters only: Ansible can mask a number of the input inside a digest with digits.
+        digest = hashlib.sha256(json.dumps(sorted(notes)).encode()).hexdigest()[:16]
+        result["irreversible_digest"] = digest.translate(str.maketrans("0123456789", "ghijklmnop"))
         result["warnings"] = [f"This change cannot be undone. {note}" for note in notes]
-    unchecked = [f"Check this change. {note['target']}: {note['reason']}" for note in preview.warnings]
+    unchecked = [f"Check this change. {note['target']}: {hide_communities(note['reason'])}" for note in preview.warnings]
     if unchecked:
         result["warnings"] = result.get("warnings", []) + unchecked
+
+
+# DO uses the community string as the name of the object, and the preview names it.
+COMMUNITY = re.compile(r"(SnmpCommunity /Common/).*?(?=, (?:possibly )?(?:remove|create|change module) |$)", re.DOTALL)
+COMMUNITY_ENTRY = re.compile(r'("class":"SnmpCommunity","name":")(?:[^"\\]|\\.)*')
+
+
+def hide_communities(value: Any) -> Any:
+    """A part of a preview, without the SNMP community strings of the device and the declaration."""
+    if isinstance(value, dict):
+        return {key: hide_communities(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [hide_communities(item) for item in value]
+    if isinstance(value, str):
+        return COMMUNITY_ENTRY.sub(r"\1(hidden)", COMMUNITY.sub(r"\1(hidden)", value))
+    return value
 
 
 # The options with a whole document, which Ansible masks value by value.
 DOCUMENTS = ("declaration", "parameters", "inputs")
 SECRET_NAME = re.compile(r"pass|secret|private|community|token|credential|regkey|key$|hash", re.IGNORECASE)
+LEVELS = {"none", "minimum", "nominal", "dedicated"}
 
 
-def _values(document: Any, name: str = "") -> Iterator[tuple[str, Any]]:
-    """Each scalar of a document, with the name of its field."""
+def _sort_values(document: Any, readable: set[str], secret: set[str], field: str = "", plain: bool = False) -> None:
+    """Sorts the names and values of a document into what a person may read and what not."""
     if isinstance(document, dict):
+        kind = document.get("class")
         for key, value in document.items():
-            yield "name", str(key)
-            yield from _values(value, str(key))
+            community = isinstance(value, dict) and value.get("class") == "SnmpCommunity"
+            (secret if community else readable).add(str(key))
+            _sort_values(value, readable, secret, str(key), key == "class"
+                         or key == "name" and kind != "SnmpCommunity"
+                         or kind == "Provision" and value in LEVELS
+                         or kind in ("VLAN", "Trunk", "Tunnel") and key in ("tag", "mtu"))
     elif isinstance(document, list):
         for value in document:
-            yield from _values(value, name)
-    else:
-        yield name, document
+            _sort_values(value, readable, secret, field, plain)
+    elif document is not None and not isinstance(document, bool):
+        text = str(document)
+        if SECRET_NAME.search(field) or not plain and text.isdigit():
+            secret.add(text)
+        elif plain:
+            readable.add(text)
 
 
 def unmask_names(module: Any) -> None:
-    """Keeps names, classes, module levels and short numbers of a document readable.
+    """Keeps names, classes, module levels, VLAN tags and MTUs of a document readable.
 
-    Ansible masks each value of a `no_log` document in the whole result. A class such as
-    `VLAN` then disappears from the warnings, and a tag such as `10` damages the digest that
-    `accepted_effects` needs. The library keeps the values of a document out of its results,
-    so this mask is a second guard, and it stays for every other value.
+    Ansible masks each value of a `no_log` document in the whole result, so a class such as
+    `VLAN` disappears from the warnings. Each other value stays masked, also a short number,
+    because it can be a PIN. An SNMP community is masked also where it is the name of its object.
     """
-    documents: list[Any] = []
+    readable: set[str] = set()
+    secret = {str(module.params.get(option) or "") for option in ("bootstrap_password", "replacement_password")}
+    secret.add(str((module.params.get("provider") or {}).get("password") or ""))
 
     def find(params: Any) -> None:
         for option, value in params.items() if isinstance(params, dict) else ():
-            if option in DOCUMENTS and value:
-                documents.append(value)
+            if option in DOCUMENTS:
+                _sort_values(value, readable, secret)
             else:
                 find(value)
 
     find(module.params)
-    if not documents:
-        return
-    readable, secret = {"none", "minimum", "nominal", "dedicated"}, set()
-    for name, value in _values(documents):
-        text = str(value)
-        if SECRET_NAME.search(name):
-            secret.add(text)
-        elif name in ("class", "name") or (text.isdigit() and len(text) < 6):
-            readable.add(text)
-    for option in ("bootstrap_password", "replacement_password"):
-        secret.add(str(module.params.get(option)))
-    secret.add(str((module.params.get("provider") or {}).get("password")))
     module.no_log_values -= readable - secret
+    module.no_log_values |= secret - {""}
 
 
 def warn(module: Any, result: dict[str, Any]) -> dict[str, Any]:
@@ -485,7 +503,7 @@ def layer_transaction(
         draft.load(timeout=timeout)
         preview = draft.preview()
         result: dict[str, Any] = {
-            "preview": preview.as_dict(),
+            "preview": hide_communities(preview.as_dict()),
             "changed": bool(preview.units),
             "diff": diff(None, preview),
         }
@@ -599,7 +617,7 @@ def converge(
         draft.load(timeout=timeout)
         preview = draft.preview()
         result: dict[str, Any] = {
-            "preview": preview.as_dict(),
+            "preview": hide_communities(preview.as_dict()),
             "changed": changes(preview),
             "diff": diff(before, preview),
         }

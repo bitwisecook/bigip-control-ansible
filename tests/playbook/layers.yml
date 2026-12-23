@@ -120,7 +120,7 @@
           - do_preview is changed and do_preview.run is not defined
           - do_preview.preview.units[0].footprint == ['device.DO.License', 'device.DO.VLAN']
           # Ansible masks the values of the declaration, but not a class or a part of the digest.
-          - do_preview.irreversible_digest is match('^[0-9a-f]{16}$')
+          - do_preview.irreversible_digest is match('^[a-p]{16}$')
           - "'remove VLAN /Common/later' in (do_preview.irreversible | join(' '))"
           - "'fixture-private-license' not in (do_preview | to_json)"
           - extension is changed and extension.run is not defined

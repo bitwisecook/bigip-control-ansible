@@ -134,7 +134,8 @@ Use the replacement for subsequent management tasks.
 declaration names one VLAN, DO deletes the others in Common. If it has a `Provision`
 class, DO turns off each module that the class leaves out. Check mode names the VLANs,
 self IPs, routes, tunnels, SNMP communities and modules that DO would delete or change.
-For other classes, such as trunks, it says that a delete is possible.
+For other classes, such as trunks, it says that a delete is possible. The name of an SNMP
+community is hidden, because DO uses the community string as the name.
 
 Name each object and module that must stay, with its present values, also if check mode
 does not name it. The `declaration` option of the module has the details.

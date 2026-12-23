@@ -55,26 +55,40 @@ class MaskTest(unittest.TestCase):
             "class": "Tenant", "internal": {"class": "VLAN", "tag": 10, "mtu": 1500},
             "self": {"class": "SelfIp", "address": "192.0.2.1/24", "vlan": "internal"},
             "modules": {"class": "Provision", "ltm": "nominal"},
-            "admin": {"class": "User", "password": 12345, "note": "fixture-note"},
+            "admin": {"class": "User", "password": 12345, "note": "fixture-note", "code": 4711},
+            "quiet": {"class": "SnmpCommunity", "access": "ro"},
+            "other": {"class": "SnmpCommunity", "name": "private/one"},
         }}
         module = Mock()
         module.params = {"provider": {"password": "1500"}, "declaration": document}
         module.no_log_values = {"Tenant", "VLAN", "10", "1500", "SelfIp", "192.0.2.1/24", "internal", "Provision",
-                                "nominal", "User", "12345", "fixture-note"}
+                                "nominal", "User", "12345", "fixture-note", "4711", "ro", "private/one"}
         host.unmask_names(module)
-        self.assertEqual(module.no_log_values, {"1500", "192.0.2.1/24", "12345", "fixture-note"})
+        self.assertEqual(module.no_log_values, {
+            "1500", "192.0.2.1/24", "12345", "fixture-note", "4711", "ro", "quiet", "other", "private/one"})
+
+    def test_no_result_names_an_snmp_community_of_the_device(self) -> None:
+        # DO uses the community string as the name of the object.
+        declaration = {**DECLARATION, "Common": {"class": "Tenant", "fixture-new": {"class": "SnmpCommunity"}}}
+        with tempfile.TemporaryDirectory() as journal:
+            shown = onboarding.run({"provider": params(journal)["provider"], "engine": "do", "declaration": declaration,
+                                    "document_version": "v1"}, True, BaselineExchange())
+        text = json.dumps(shown, default=str)
+        self.assertIn("remove SnmpCommunity /Common/(hidden), ", " ".join(shown["warnings"]) + ", ")
+        for value in ("fixture, community", "community, ", "fixture-new"):
+            self.assertNotIn(value, text)
 
     def test_the_library_keeps_the_values_of_a_declaration_out_of_the_result(self) -> None:
         values = [f"fixture-value-{number}" for number in range(4)]
         declaration = {**DECLARATION, "Common": {
             "class": "Tenant", "license": {"class": "License", "regKey": values[0]},
             "admin": {"class": "User", "userType": "regular", "password": values[1], "shell": values[2]},
-            "dns": {"class": "DNS", "nameServers": [values[3]]},
+            "dns": {"class": "DNS", "nameServers": [values[3]], "code": 47114711},
         }}
         with tempfile.TemporaryDirectory() as journal:
             shown = onboarding.run({"provider": params(journal)["provider"], "engine": "do", "declaration": declaration, "document_version": "v1"}, True, BaselineExchange())
         text = json.dumps(shown, default=str)
-        for value in values:
+        for value in (*values, "47114711"):
             self.assertNotIn(value, text)
 
 
