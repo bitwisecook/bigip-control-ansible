@@ -161,6 +161,7 @@ from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host imp
     PROVIDER,
     Failure,
     layer_transaction,
+    warn,
 )
 
 
@@ -381,10 +382,10 @@ def main():
     try:
         result = run(module.params, module.check_mode)
     except Failure as error:
-        module.fail_json(**error.result)
+        module.fail_json(**warn(module, error.result))
     if not module._diff:
         result.pop("diff", None)
-    module.exit_json(**result)
+    module.exit_json(**warn(module, result))
 
 
 if __name__ == "__main__":

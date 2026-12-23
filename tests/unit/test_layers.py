@@ -430,6 +430,16 @@ class LayersTest(unittest.TestCase):
             [unit] = result["preview"]["units"]
             self.assertEqual(unit["footprint"], ["device.DO.License"])
             self.assertNotIn("fixture-private-license", json.dumps(result))
+            # Nobody has accepted the effects that the preview shows.
+            self.assertEqual(len(result["warnings"]), len(result["preview"]["irreversible"]))
+            for accepted in (None, "0123456789abcdef"):
+                with self.assertRaises(host.Failure) as unseen:
+                    onboarding.run({**inputs, "accepted_effects": accepted}, False, exchange)
+                self.assertEqual(unseen.exception.result["code"], "bigip.host.effects")
+                self.assertFalse(unseen.exception.result["changed"])
+                self.assertIn(result["irreversible_digest"], str(unseen.exception))
+                self.assertIn(result["preview"]["irreversible"][0]["reason"], str(unseen.exception))
+            inputs["accepted_effects"] = result["irreversible_digest"]
             with self.assertRaises(host.Failure) as refused:
                 onboarding.run(inputs, False, exchange)
             self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")

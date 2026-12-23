@@ -89,9 +89,16 @@ options:
     type: list
     elements: str
   accept_irreversible:
-    description: Accepts an irreversible device change shown in the preview.
+    description:
+      - Accepts an irreversible device change shown in the preview.
+      - With O(engine=do), the task also needs O(accepted_effects).
     type: bool
     default: false
+  accepted_effects:
+    description:
+      - The RV(irreversible_digest) of the effects that you accept when O(engine=do). Check mode gives it, and so does a task that has O(accept_irreversible=true) without it. That task fails and sends nothing.
+      - The digest is of the effects, so one value fits each device that has the same ones. If a device has another effect, such as a VLAN that DO would delete, the task fails and names it.
+    type: str
 """
 
 EXAMPLES = r"""
@@ -110,6 +117,7 @@ EXAMPLES = r"""
     declaration: "{{ vault_bigip_baseline }}"
     document_version: site-east-v3
     accept_irreversible: true
+    accepted_effects: 3f0c1be27a94d658  # from check mode
 """
 
 RETURN = r"""
@@ -117,6 +125,15 @@ preview:
   description: Preview of device-wide effects, including the footprint of the selected engine.
   returned: when a new run is planned
   type: dict
+irreversible:
+  description: Each effect that the library cannot undo. The task also gives each one as a warning.
+  returned: when the preview has such an effect
+  type: list
+  elements: str
+irreversible_digest:
+  description: Digest of those effects, for O(accepted_effects).
+  returned: when the preview has such an effect
+  type: str
 run:
   description: Durable ID of the applied change.
   returned: on submission
@@ -137,6 +154,7 @@ from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host imp
     PROVIDER,
     Failure,
     layer_transaction,
+    warn,
 )
 
 if HAS_LIBRARY:
@@ -151,8 +169,10 @@ def run(params, check, driver=None):
         raise Failure("Image settings require the software onboarding engine.")
     if params["engine"] not in ("dns", "ntp") and any(params.get(option) is not None for option in network_settings):
         raise Failure("Management lists require the dns or ntp onboarding engine.")
-    if params["engine"] == "first_contact":
+    if params["engine"] == "first_contact" and params.get("accepted_effects") is None:
         return first_contact(params, check, driver)
+    if params.get("accepted_effects") is not None and params["engine"] != "do":
+        raise Failure("The accepted_effects setting requires the do onboarding engine.")
     if any(params.get(option) is not None for option in password_settings):
         raise Failure("Password settings require the first_contact onboarding engine.")
     if params["engine"] == "extension":
@@ -219,6 +239,7 @@ def run(params, check, driver=None):
         driver=driver,
         resolver=resolve,
         revision=version,
+        review_effects=True,
     )
 
 
@@ -293,6 +314,7 @@ def main():
             "search": {"type": "list", "elements": "str"},
             "servers": {"type": "list", "elements": "str"},
             "accept_irreversible": {"type": "bool", "default": False},
+            "accepted_effects": {"type": "str"},
             **INTERNAL,
         },
         required_if=[
@@ -313,10 +335,10 @@ def main():
     try:
         result = run(module.params, module.check_mode)
     except Failure as error:
-        module.fail_json(**error.result)
+        module.fail_json(**warn(module, error.result))
     if not module._diff:
         result.pop("diff", None)
-    module.exit_json(**result)
+    module.exit_json(**warn(module, result))
 
 
 if __name__ == "__main__":

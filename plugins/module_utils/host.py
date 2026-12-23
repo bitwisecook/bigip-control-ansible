@@ -362,6 +362,23 @@ def execute(tx: Any, tasks: Tasks, task: str, timeout: float, result: dict[str, 
     result.update(details)
 
 
+def show_irreversible(preview: Any, result: dict[str, Any]) -> None:
+    """Adds a warning for each effect of the preview that the library cannot undo. The digest
+    of the effects is the same on each device that has the same ones."""
+    notes = [f"{note['target']}: {note['reason']}" for note in preview.irreversible]
+    if notes:
+        result["irreversible"] = notes
+        result["irreversible_digest"] = hashlib.sha256(json.dumps(sorted(notes)).encode()).hexdigest()[:16]
+        result["warnings"] = [f"This change cannot be undone. {note}" for note in notes]
+
+
+def warn(module: Any, result: dict[str, Any]) -> dict[str, Any]:
+    """Gives the warnings of a result to the user, and the rest of the result."""
+    for text in result.pop("warnings", []):
+        module.warn(text)
+    return result
+
+
 def layer_transaction(
     params: dict[str, Any],
     layer: str,
@@ -373,8 +390,13 @@ def layer_transaction(
     resolver: Callable[..., Any] | None = None,
     revision: str | None = None,
     first_contact: bool = False,
+    review_effects: bool = False,
 ) -> dict[str, Any]:
-    """Runs a device onboarding or workload draft through the checked transaction API."""
+    """Runs a device onboarding or workload draft through the checked transaction API.
+
+    With ``review_effects``, a change that cannot be undone needs ``accepted_effects``, the
+    digest of the effects that an earlier run or check mode showed.
+    """
     provider = params["provider"]
     tasks = Tasks(provider["journal"])
     task = "\n".join((layer, provider["server"], str(provider.get("server_port", 443)),
@@ -410,19 +432,26 @@ def layer_transaction(
             "changed": bool(preview.units),
             "diff": diff(None, preview),
         }
+        show_irreversible(preview, result)
         if earlier is not None:
             result["earlier"] = earlier
         if preview.blockers:
             raise failure(preview.blockers[0], **{**result, "changed": False})
         if check or not result["changed"]:
             return result
+        seen = result.get("irreversible_digest")
+        if review_effects and params.get("accept_irreversible") and seen and params.get("accepted_effects") != seen:
+            raise Failure("Nothing was sent. This change cannot be undone, and accepted_effects does not name its "
+                          f"effects. If you accept them, set accepted_effects to {seen}. The effects: "
+                          + " | ".join(result["irreversible"]),
+                          code="bigip.host.effects", **{**result, "changed": False})
         tx = draft
         if stable_request is None:
             request = next_request(adaptor, tasks, task, preview.digest)
             if request is None:
                 return layer_transaction(params, layer, draft_of, check=check, driver=driver,
                                          tmsh=tmsh, resolver=resolver, revision=revision,
-                                         first_contact=first_contact)
+                                         first_contact=first_contact, review_effects=review_effects)
             stored = draft.stored()
             stored["request_id"] = request
             tx = device.restore(stored)
@@ -517,6 +546,7 @@ def converge(
             "changed": changes(preview),
             "diff": diff(before, preview),
         }
+        show_irreversible(preview, result)
         if earlier:
             result["earlier"] = earlier
         if preview.blockers:
@@ -664,7 +694,7 @@ class KindModule:
             result = converge(module.params, self.kind, desired, parts, absent=absent,
                               check=module.check_mode)
         except Failure as error:
-            module.fail_json(**error.result)
+            module.fail_json(**warn(module, error.result))
         if not module._diff:
             result.pop("diff", None)
-        module.exit_json(**result)
+        module.exit_json(**warn(module, result))

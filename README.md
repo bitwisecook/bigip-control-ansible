@@ -128,6 +128,20 @@ Check mode shows the account change. Apply checks the device's expiry response
 before submitting the change. Recovery checks the replacement credential.
 Use the replacement for subsequent management tasks.
 
+## Declarative Onboarding
+
+DO can change more than the declaration names. For example, it can delete a VLAN
+that another tool added. The task therefore needs two things to deploy:
+`accept_irreversible: true`, and `accepted_effects` with the digest of the effects
+that you accept.
+
+1. Run the task in check mode. It gives each effect as a warning, and the digest as
+   `irreversible_digest`.
+2. Read the effects, and put the digest in `accepted_effects`.
+
+Without the right digest, the task fails, names the effects and sends nothing. One
+digest fits each device that has the same effects.
+
 ## Management DNS and NTP
 
 The onboarding module takes `engine: dns` with `name_servers` or `search`, and
