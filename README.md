@@ -339,6 +339,18 @@ offline. Its option is `state_value`.
 The library refuses to delete an object that it cannot restore, such as a pool
 with members. Set `accept_irreversible: true` on the task to accept that.
 
+**A change of an existing pool member can reset settings of all members of the pool.**
+BIG-IP replaces the full list of members, and each field that the library does not send
+goes back to its default, for example `description`, `priorityGroup`, `connectionLimit`
+or the monitor of a member. This happens also when you change only one `ratio`. The
+task reports success, the preview in check mode does not show the loss, and a revert is not expected
+to bring the fields back. If the pool has a monitor, the change can fail with
+`bigip.rest.400` instead. To add or delete a member does not cause this.
+
+Until the library has a fix, change an existing member with Ansible only if no member
+of that pool has settings other than those you give here. Else change it with another
+tool.
+
 The library adds and deletes the members of a pool. For a kind whose entries no
 device check has qualified, it refuses the task and sends nothing. Check mode
 shows the change.
