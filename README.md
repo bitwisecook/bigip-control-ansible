@@ -130,8 +130,12 @@ Use the replacement for subsequent management tasks.
 
 ## Declarative Onboarding
 
-DO can change more than the declaration names. For example, it can delete a VLAN
-that another tool added. The task therefore needs two things to deploy:
+**DO can delete VLANs, self IPs and routes in Common that the declaration does not
+name, and check mode does not say so.** A declaration that names one VLAN or one self
+IP can delete all the others. Name each one that must stay, with its present values.
+The `declaration` option of the module has the details.
+
+DO can also have other effects that cannot be undone. The task therefore needs two things to deploy:
 `accept_irreversible: true`, and `accepted_effects` with the digest of the effects
 that you accept.
 
