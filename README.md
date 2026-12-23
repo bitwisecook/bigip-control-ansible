@@ -320,6 +320,19 @@ Supply `block_id` and an `input_update` mapping with `inputs_version` and
 `inputs`. The input map must include every input ID. A bound workload can
 restart during its update. Use a new immutable version when inputs change.
 
+## External data groups
+
+BIG-IP takes the file of an external data group only when it creates the group. The
+library refuses a task that gives an existing group another file. Use three tasks:
+
+1. Create a group with a new name and the new file.
+2. Change the iRule to the new name.
+3. Delete the old group.
+
+Do not delete a group and create it again under the same name while an iRule uses it.
+The new file must be on the device before the first task. The present library has no
+capability record for external data groups, so it refuses the first and the last task.
+
 ## Entries of an object
 
 A list such as the `members` of a pool names the entries that the task changes.
