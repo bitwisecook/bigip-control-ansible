@@ -13,6 +13,8 @@ license:
 tags:
   - bigip
   - networking
+repository: https://github.com/bitwisecook/bigip-control-ansible
+issues: https://github.com/bitwisecook/bigip-control-ansible/issues
 dependencies: {}
 build_ignore:
   - .github
