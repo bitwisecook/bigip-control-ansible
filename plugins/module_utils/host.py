@@ -369,6 +369,7 @@ def converge(
     desired: dict[str, Any],
     parts: dict[str, list[dict[str, Any]]],
     *,
+    absent: dict[str, list[str]] | None = None,
     check: bool,
     driver: Exchange | None = None,
 ) -> dict[str, Any]:
@@ -376,7 +377,15 @@ def converge(
 
     ``desired`` has the catalogue name and value of each field that the task gives. ``parts``
     has, for each part kind, the fields of each part that the task gives, by its name.
+    ``absent`` has, for each part kind, the names of the parts to delete. A part that neither
+    of them names does not change.
     """
+    absent = absent or {}
+    for part_kind, names in absent.items():
+        both = set(names) & {entry["name"] for entry in parts.get(part_kind, [])}
+        if both:
+            raise Failure(f"The task both adds and deletes {part_kind} {', '.join(sorted(both))}.",
+                          changed=False)
     provider = params["provider"]
     adaptor, device = open_device(provider, driver)
     tasks = Tasks(provider["journal"])
@@ -393,7 +402,8 @@ def converge(
             if earlier:
                 result["earlier"] = earlier
             return result
-        existing = set(before.parts) if present else set()
+        existing = {(part.key.kind, part.key.name or name)
+                    for name, part in before.parts.items()} if present else set()
 
         def edits(tx: Any) -> None:
             if params.get("state", "present") == "absent":
@@ -406,7 +416,7 @@ def converge(
                 field = part_kind.rsplit("/", 1)[-1]
                 for entry in entries:
                     fields = {k: v for k, v in entry.items() if k != "name"}
-                    if entry["name"] in existing:
+                    if (part_kind, entry["name"]) in existing:
                         for name, value in fields.items():
                             if value is None:
                                 tx.clear(key, [field, entry["name"], name])
@@ -414,6 +424,10 @@ def converge(
                                 tx.set(key, [field, entry["name"], name], value)
                     else:
                         tx.add(key.part(part_kind, entry["name"]), fields)
+            for part_kind, names in absent.items():
+                for name in sorted(set(names)):
+                    if (part_kind, name) in existing:
+                        tx.delete(key.part(part_kind, name))
         owner = provider.get("owner")
         draft = device.transaction(owner=owner)
         edits(draft)
@@ -485,6 +499,10 @@ def _put(tree: dict[str, Any], where: list[str], value: Any) -> None:
     tree[where[-1]] = value
 
 
+#: The option that adds or deletes an object, or a part of one.
+STATE = {"type": "str", "choices": ["present", "absent"], "default": "present"}
+
+
 def spec_of(options: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """The ``argument_spec`` of the options of a kind."""
     spec: dict[str, dict[str, Any]] = {}
@@ -496,6 +514,8 @@ def spec_of(options: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
             entry["required"] = True
         if "options" in option:
             entry["options"] = spec_of(option["options"])
+            if "part" in option:
+                entry["options"]["state"] = STATE
         spec[name] = entry
     return spec
 
@@ -512,16 +532,20 @@ class KindModule:
         spec = {
             "provider": PROVIDER,
             "name": {"type": "str", "required": True},
-            "state": {"type": "str", "choices": ["present", "absent"], "default": "present"},
+            "state": STATE,
             **INTERNAL,
         }
         spec.update(spec_of(self.options))
         return spec
 
-    def desired(self, params: dict[str, Any]) -> tuple[dict[str, Any], dict[str, list[dict[str, Any]]]]:
-        """The fields that the task gives, by catalogue name, and the parts."""
+    def desired(
+        self, params: dict[str, Any],
+    ) -> tuple[dict[str, Any], dict[str, list[dict[str, Any]]], dict[str, list[str]]]:
+        """The fields that the task gives, by catalogue name, the parts, and the names of the
+        parts that the task deletes."""
         desired: dict[str, Any] = {}
         parts: dict[str, list[dict[str, Any]]] = {}
+        absent: dict[str, list[str]] = {}
         for name, option in self.options.items():
             value = params.get(name)
             if value is None:
@@ -529,6 +553,9 @@ class KindModule:
             if "options" in option:
                 entries = []
                 for item in value:
+                    if item.get("state") == "absent":
+                        absent.setdefault(option["part"], []).append(item["name"])
+                        continue
                     entry = {"name": item["name"]}
                     for sub, sub_option in option["options"].items():
                         if sub != "name" and item.get(sub) is not None:
@@ -537,15 +564,16 @@ class KindModule:
                 parts[option["part"]] = entries
                 continue
             desired[option["field"]] = value
-        return desired, parts
+        return desired, parts, absent
 
     def run(self) -> None:
         module = AnsibleModule(argument_spec=self.argument_spec(), supports_check_mode=True)
         if not HAS_LIBRARY:
             module.fail_json(msg="The bigip_control Python package is not installed.")
-        desired, parts = self.desired(module.params)
+        desired, parts, absent = self.desired(module.params)
         try:
-            result = converge(module.params, self.kind, desired, parts, check=module.check_mode)
+            result = converge(module.params, self.kind, desired, parts, absent=absent,
+                              check=module.check_mode)
         except Failure as error:
             module.fail_json(**error.result)
         if not module._diff:

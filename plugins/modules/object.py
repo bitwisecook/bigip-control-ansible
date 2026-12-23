@@ -48,6 +48,12 @@ options:
       - "The parts, by their kind, such as V(ltm/pool/members): a list of dicts with C(name) and the value of each field."
     type: dict
     default: {}
+  absent_parts:
+    description:
+      - "The parts to delete, by their kind, such as V(ltm/pool/members): a list of names."
+      - A part that neither O(parts) nor this option names does not change.
+    type: dict
+    default: {}
 """
 
 EXAMPLES = r"""
@@ -97,6 +103,7 @@ def main():
             "state": {"type": "str", "choices": ["present", "absent"], "default": "present"},
             "fields": {"type": "dict", "default": {}},
             "parts": {"type": "dict", "default": {}},
+            "absent_parts": {"type": "dict", "default": {}},
             **INTERNAL,
         },
         supports_check_mode=True,
@@ -107,7 +114,7 @@ def main():
     try:
         result = converge(
             params, params["kind"], dict(params["fields"]), dict(params["parts"]),
-            check=module.check_mode,
+            absent=dict(params["absent_parts"]), check=module.check_mode,
         )
     except Failure as error:
         module.fail_json(**error.result)

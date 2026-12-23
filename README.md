@@ -283,11 +283,65 @@ restart during its update. Use a new immutable version when inputs change.
 
 ## Entries of an object
 
-A list such as the `members` of a pool names the entries that the task manages.
-An entry that is not there is added, and an entry that is there gets the values
-of the task. The task does not remove an entry that the list omits. The library
-refuses to add an entry until a device check qualifies that write. Check mode
-shows the change.
+A list such as the `members` of a pool names the entries that the task changes.
+Each entry has a `state`. With `present`, the default, a missing entry is added,
+and an entry that is there gets the values of the task. With `absent`, the entry
+is deleted. An entry that the task does not list does not change.
+
+```yaml
+- bitwisecook.bigip_control.ltm_pool:
+    name: /Common/web
+    members:
+      - {name: "/Common/web1:80", ratio: 5}
+      - {name: "/Common/web2:80", state: absent}
+    provider: "{{ bigip }}"
+```
+
+The device also has a field `state` on a pool member, for example to force it
+offline. Its option is `state_value`.
+
+The library refuses to add or delete an entry until a device check qualifies
+that write. Check mode shows the change.
+
+## DNS objects
+
+DNS servers, DNS pools and wide IPs have no module of their own. Create them,
+with their plain fields, in a native document of the workload module:
+
+```yaml
+document: |
+  version: 1
+  application: checkout-dns
+  owner: payments
+  components:
+    answers:
+      kind: gtm/pool/a
+      role: dns
+      name: /Common/checkout
+      spec: {ttl: 30}
+    site:
+      kind: gtm/wideip/a
+      role: dns
+      name: /Common/www.example.com
+      spec: {description: Checkout}
+```
+
+A document does not yet hold the entries of these objects: the virtual servers
+of a DNS server, the members of a DNS pool and the pools of a wide IP. Use the
+`object` module for them. Its `parts` add or change entries, and its
+`absent_parts` delete them.
+
+```yaml
+- bitwisecook.bigip_control.object:
+    kind: gtm/wideip/a
+    name: /Common/www.example.com
+    parts:
+      gtm/wideip/a/pools:
+        - name: /Common/checkout
+    absent_parts:
+      gtm/wideip/a/pools: [/Common/old]
+    provider: "{{ bigip }}"
+```
 
 ## Python library
 

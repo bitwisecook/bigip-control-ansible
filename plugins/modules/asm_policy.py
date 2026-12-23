@@ -126,6 +126,15 @@ options:
         - Clickjacking protection.
         - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
   parameters:
     description:
     - Parameters.
@@ -197,6 +206,15 @@ options:
         - Check characters on this parameter name.
         - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
   headers:
     description:
     - Headers.
@@ -238,6 +256,15 @@ options:
         - Mask value in logs.
         - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
   cookies:
     description:
     - Cookies.
@@ -287,6 +314,15 @@ options:
         - HttpOnly.
         - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
   filetypes:
     description:
     - File types.
@@ -359,6 +395,15 @@ options:
         - Apply response signatures.
         - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
   methods:
     description:
     - Methods.
@@ -380,6 +425,15 @@ options:
         - Act as method.
         - If the task does not give it, the module does not change it. The device uses V(GET) when nothing is set.
         type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
   signature_sets:
     description:
     - Signature sets.
@@ -411,6 +465,15 @@ options:
         - Learn.
         - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
         type: bool
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
   host_names:
     description:
     - Host names.
@@ -432,6 +495,15 @@ options:
         - Include subdomains.
         - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
 """
 
 EXAMPLES = r"""

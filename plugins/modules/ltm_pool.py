@@ -122,7 +122,7 @@ options:
         - rate-limit.
         - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
         type: str
-      state:
+      state_value:
         description:
         - state.
         type: str
@@ -136,6 +136,15 @@ options:
         - profiles.
         type: list
         elements: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
   allow_nat:
     description:
     - allow-nat.
@@ -336,7 +345,7 @@ OPTIONS = {
                 "device_default": "disabled",
             },
             "rate_limit": {"field": "rate-limit", "type": "str", "device_default": "0"},
-            "state": {"field": "state", "type": "str"},
+            "state_value": {"field": "state", "type": "str"},
             "traffic_acceleration_status": {
                 "field": "traffic-acceleration-status",
                 "type": "str",

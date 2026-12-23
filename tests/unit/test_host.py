@@ -141,6 +141,41 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
         self.assertEqual(device.commits, 0)
 
+    def test_a_member_is_deleted_only_when_the_task_says_absent(self) -> None:
+        device = pool_fixture()
+        gone = {"ltm/pool/members": [WEB2]}
+        with tempfile.TemporaryDirectory() as journal:
+            result = host.converge(params(journal, name=POOL), "ltm/pool", {}, member_ratio(2),
+                                   absent=gone, check=True, driver=device)
+            self.assertTrue(result["changed"])
+            self.assertIn(WEB2, result["diff"]["after"])
+            self.assertIn("deleted", result["diff"]["after"])
+            self.assertNotIn(WEB1, result["diff"]["after"])
+            listed = host.converge(params(journal, name=POOL), "ltm/pool", {}, member_ratio(2),
+                                   check=True, driver=device)
+            self.assertFalse(listed["changed"])
+            missing = host.converge(params(journal, name=POOL), "ltm/pool", {}, {},
+                                    absent={"ltm/pool/members": ["/P/web9:80"]}, check=False,
+                                    driver=device)
+            self.assertFalse(missing["changed"])
+            with self.assertRaises(host.Failure) as refused:
+                host.converge(params(journal, name=POOL), "ltm/pool", {}, {}, absent=gone,
+                              check=False, driver=device)
+            with self.assertRaises(host.Failure) as both:
+                host.converge(params(journal, name=POOL), "ltm/pool", {}, member_ratio(2),
+                              absent={"ltm/pool/members": [WEB1]}, check=True, driver=device)
+        self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
+        self.assertIn("both adds and deletes", str(both.exception))
+        self.assertEqual(device.commits, 0)
+
+    def test_the_pools_of_a_wide_ip_are_parts_of_the_object_module(self) -> None:
+        with tempfile.TemporaryDirectory() as journal:
+            result = host.converge(params(journal, name="/P/www.example.com"), "gtm/wideip/a", {},
+                                   {"gtm/wideip/a/pools": [{"name": "/P/answers"}]}, check=True,
+                                   driver=replay())
+        after = json.loads(result["diff"]["after"])
+        self.assertEqual(after["gtm/wideip/a/pools"], {"/P/answers": "added"})
+
     def test_a_change_commits_once_and_a_second_run_changes_nothing(self) -> None:
         device = pool_fixture()
         with tempfile.TemporaryDirectory() as journal:
@@ -294,16 +329,20 @@ class KindModuleTest(unittest.TestCase):
         from ansible_collections.bitwisecook.bigip_control.plugins.modules import ltm_pool
 
         module = host.KindModule(ltm_pool.KIND, ltm_pool.VERSION, ltm_pool.OPTIONS)
-        desired, parts = module.desired({
+        desired, parts, absent = module.desired({
             "load_balancing_mode": "round-robin",
             "description": None,
-            "members": [{"name": WEB1, "ratio": 4, "priority_group": None}],
+            "members": [{"name": WEB1, "ratio": 4, "priority_group": None, "state": "present",
+                         "state_value": "user-down"},
+                        {"name": WEB2, "state": "absent"}],
         })
         self.assertEqual(desired, {"load-balancing-mode": "round-robin"})
-        self.assertEqual(parts, {"ltm/pool/members": [{"name": WEB1, "ratio": 4}]})
+        self.assertEqual(parts, {"ltm/pool/members": [{"name": WEB1, "ratio": 4, "state": "user-down"}]})
+        self.assertEqual(absent, {"ltm/pool/members": [WEB2]})
         spec = module.argument_spec()
         self.assertTrue(spec["provider"]["options"]["password"]["no_log"])
         self.assertEqual(spec["members"]["elements"], "dict")
+        self.assertEqual(spec["members"]["options"]["state"]["choices"], ["present", "absent"])
 
 
 if __name__ == "__main__":
