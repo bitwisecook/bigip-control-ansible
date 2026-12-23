@@ -24,6 +24,33 @@ An Ansible collection for BIG-IP, on the Python binding of
   of the same task gets the outcome of that run first. Keep the folder of `provider.journal`.
 - A module never retries by the type of an error.
 
+## Writes that the library permits
+
+The library sends a write only if a check on a real device qualified it, for the
+same version and build. The records of this SDK revision are for BIG-IP 21.1.0.4
+build 0.0.3. Without a record the preview has the code `bigip.qualify.capability`,
+and nothing is sent. A task fails then, also in check mode, and its result has the preview.
+
+With a record:
+
+- `onboarding`: `native` (modules), `dns`, `ntp` and `extension`
+- `workload`: `native` for the object kinds of the list, `iapp` and `iapps_lx`
+- LTM: nodes, pools and members, HTTP and TCP monitors, HTTP and SSL profiles,
+  virtual servers and their profiles, iRules, policies and cipher rules
+- DNS iRules, the entries of a DNS server, of an A pool and of an A wide IP, tunnels
+  and ZoneRunner objects
+- a change, but no create, of an access profile, an access policy or its items, and
+  of a WAF policy
+
+Without a record, so refused for now:
+
+- `onboarding`: `software` and `do`
+- the push of `config_sync` to a device group
+- a certificate entry and a passphrase of an SSL profile
+- a new firewall policy, external data groups and cipher groups
+
+`catalogue/capabilities.toml` of the SDK has the full list.
+
 ## Example
 
 ```yaml
@@ -374,8 +401,9 @@ is deleted. An entry that the task does not list does not change.
     provider: "{{ bigip }}"
 ```
 
-The device also has a field `state` on a pool member, for example to force it
-offline. Its option is `state_value`.
+The device also has a field `state` on a pool member, to force it offline. The
+module has no option for it, because the library cannot read it back. The option
+`session` with `user-disabled` stops new sessions to a member.
 
 The library refuses to delete an object that it cannot restore, such as a pool
 with members. Set `accept_irreversible: true` on the task to accept that.
@@ -389,9 +417,35 @@ If you used an older build, compare the members of each pool that it changed wit
 archive from before that change. The journal does not have the lost values. The file
 `docs/design/errors.md` of the SDK says how to find such a run.
 
-The library adds and deletes the members of a pool. For a kind whose entries no
-device check has qualified, it refuses the task and sends nothing. Check mode
-shows the change.
+For a kind whose entries no device check has qualified, the library refuses the task
+and sends nothing.
+
+## Secrets of an object
+
+A secret option, such as the `passphrase` of a client SSL profile or of one of
+its certificate entries, needs `secret_version`:
+
+```yaml
+- bitwisecook.bigip_control.ltm_profile_client_ssl:
+    name: /Shop/web
+    cert_key_chain:
+      - name: rsa
+        cert: /Shop/web.crt
+        key: /Shop/web.key
+        passphrase: "{{ web_key_passphrase }}"
+    secret_version: "2026-07"
+    accept_irreversible: true
+```
+
+BIG-IP never shows a secret, so the module cannot compare it. Change
+`secret_version` when you change the secret. The module sends the secret again
+for a new version, and also when the journal does not show that the device got
+this version. The preview, the result and the journal have the version and never
+the secret. A change of a secret has no inverse, so it needs
+`accept_irreversible`.
+
+No device check has qualified a passphrase or a certificate entry yet, so the library
+refuses this example for now.
 
 ## DNS objects
 

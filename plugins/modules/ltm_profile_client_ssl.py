@@ -41,6 +41,11 @@ options:
     - Accept a change that the library cannot undo, such as the delete of a pool with members. Without it, the library refuses that change.
     type: bool
     default: false
+  secret_version:
+    description:
+    - The version of the secrets that the task gives, such as C(2026-07). The task needs it with a secret.
+    - The device never shows a secret, so the module cannot compare it. It sends a secret again when the version changes, or when the journal does not show that the device got this version.
+    type: str
   cert:
     description:
     - Certificate.
@@ -65,285 +70,313 @@ options:
     description:
     - Ciphers.
     type: str
+  allow_dynamic_record_sizing:
+    description:
+    - Dynamic record sizing.
+    type: str
   options:
     description:
     - Options.
+    type: str
+  allow_expired_crl:
+    description:
+    - Expired CRL allowed.
+    type: str
+  allow_non_ssl:
+    description:
+    - Non-SSL connections.
+    type: str
+  authenticate:
+    description:
+    - Frequency of client authentication.
+    type: str
+  authenticate_depth:
+    description:
+    - Certificate chain depth.
+    type: int
+  bypass_on_client_cert_fail:
+    description:
+    - Bypass on a client certificate failure.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    type: str
+  bypass_on_handshake_alert:
+    description:
+    - Bypass on a handshake alert.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    type: str
+  c3d_drop_unknown_ocsp_status:
+    description:
+    - Unknown OCSP status of a delegated certificate.
+    type: str
+  ca_file:
+    description:
+    - Trusted certificate authorities.
+    type: str
+  cache_size:
+    description:
+    - Session cache size.
+    type: int
+  cache_timeout:
+    description:
+    - Session cache timeout.
+    type: int
+  cert_lifespan:
+    description:
+    - Lifespan of a made certificate.
+    - If the task does not give it, the module does not change it. The device uses V(30) when nothing is set.
+    type: int
+  cert_lookup_by_ipaddr_port:
+    description:
+    - Certificate lookup by address and port.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    type: str
+  client_cert_ca:
+    description:
+    - Advertised certificate authorities.
+    type: str
+  data_0rtt:
+    description:
+    - TLS 1.3 early data.
+    type: str
+  forward_proxy_bypass_default_action:
+    description:
+    - Default action of the forward proxy bypass.
+    - If the task does not give it, the module does not change it. The device uses V(intercept) when nothing is set.
+    type: str
+  generic_alert:
+    description:
+    - Generic alert.
+    - If the task does not give it, the module does not change it. The device uses V(enabled) when nothing is set.
+    type: str
+  handshake_timeout:
+    description:
+    - Handshake timeout.
+    type: str
+  log_publisher:
+    description:
+    - Log publisher.
+    type: str
+  log_ssl_c3d_events:
+    description:
+    - Log level of delegation events.
+    type: str
+  log_ssl_client_authentication_events:
+    description:
+    - Log level of client authentication events.
+    type: str
+  log_ssl_forward_proxy_events:
+    description:
+    - Log level of forward proxy events.
+    type: str
+  log_ssl_handshake_events:
+    description:
+    - Log level of handshake events.
+    type: str
+  max_active_handshakes:
+    description:
+    - Maximum active handshakes.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
+    type: str
+  max_aggregate_renegotiation_per_minute:
+    description:
+    - Maximum renegotiations of the profile each minute.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
+    type: str
+  max_renegotiations_per_minute:
+    description:
+    - Maximum renegotiations of a connection each minute.
+    - If the task does not give it, the module does not change it. The device uses V(5) when nothing is set.
+    type: int
+  maximum_record_size:
+    description:
+    - Maximum record size.
+    type: int
+  mod_ssl_methods:
+    description:
+    - ModSSL methods.
+    type: str
+  mode:
+    description:
+    - State.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    type: str
+  notify_cert_status_to_virtual_server:
+    description:
+    - Certificate status goes to the virtual server.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    type: str
+  ocsp_stapling:
+    description:
+    - OCSP stapling.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    type: str
+  peer_cert_mode:
+    description:
+    - Client certificate.
+    - If the task does not give it, the module does not change it. The device uses V(ignore) when nothing is set.
+    type: str
+  peer_no_renegotiate_timeout:
+    description:
+    - Timeout when the peer does not renegotiate.
+    - If the task does not give it, the module does not change it. The device uses V(10) when nothing is set.
+    type: str
+  proxy_ssl:
+    description:
+    - Proxy SSL.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    type: str
+  proxy_ssl_passthrough:
+    description:
+    - Proxy SSL passthrough.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    type: str
+  renegotiate_max_record_delay:
+    description:
+    - Maximum record delay of a renegotiation.
+    type: str
+  renegotiate_period:
+    description:
+    - Renegotiation period.
+    type: str
+  renegotiate_size:
+    description:
+    - Renegotiation size in megabytes.
+    type: str
+  renegotiation:
+    description:
+    - Renegotiation.
+    type: str
+  retain_certificate:
+    description:
+    - Client certificate stays in the session.
+    - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+    type: str
+  secure_renegotiation:
+    description:
+    - Secure renegotiation.
+    - If the task does not give it, the module does not change it. The device uses V(request) when nothing is set.
+    type: str
+  server_name:
+    description:
+    - Server name.
+    type: str
+  session_mirroring:
+    description:
+    - Session mirroring.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    type: str
+  session_ticket:
+    description:
+    - Session ticket.
+    type: str
+  session_ticket_timeout:
+    description:
+    - Session ticket timeout.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
+    type: int
+  sni_default:
+    description:
+    - Default profile for SNI.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+    type: str
+  sni_require:
+    description:
+    - SNI is required.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+    type: str
+  ssl_c3d:
+    description:
+    - Client certificate constrained delegation.
+    type: str
+  ssl_forward_proxy:
+    description:
+    - Forward proxy.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    type: str
+  ssl_forward_proxy_bypass:
+    description:
+    - Forward proxy bypass.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    type: str
+  ssl_forward_proxy_verified_handshake:
+    description:
+    - Verified handshake of the forward proxy.
+    type: str
+  ssl_sign_hash:
+    description:
+    - Signature hash.
+    - If the task does not give it, the module does not change it. The device uses V(any) when nothing is set.
+    type: str
+  strict_resume:
+    description:
+    - Strict resume.
+    type: str
+  unclean_shutdown:
+    description:
+    - Unclean shutdown.
     type: str
   alert_timeout:
     description:
     - alert-timeout.
     type: str
-  allow_dynamic_record_sizing:
-    description:
-    - allow-dynamic-record-sizing.
-    type: str
-  allow_expired_crl:
-    description:
-    - allow-expired-crl.
-    type: str
-  allow_non_ssl:
-    description:
-    - allow-non-ssl.
-    type: str
-  app_service:
-    description:
-    - app-service.
-    type: str
-  authenticate:
-    description:
-    - authenticate.
-    type: str
-  authenticate_depth:
-    description:
-    - authenticate-depth.
-    type: int
-  bypass_on_client_cert_fail:
-    description:
-    - bypass-on-client-cert-fail.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  bypass_on_handshake_alert:
-    description:
-    - bypass-on-handshake-alert.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  ca_file:
-    description:
-    - ca-file.
-    type: str
-  cache_size:
-    description:
-    - cache-size.
-    type: int
-  cache_timeout:
-    description:
-    - cache-timeout.
-    type: int
-  cert_extension_includes:
-    description:
-    - cert-extension-includes.
-    type: str
-  cert_lifespan:
-    description:
-    - cert-lifespan.
-    - If the task does not give it, the module does not change it. The device uses V(30) when nothing is set.
-    type: int
-  cert_lookup_by_ipaddr_port:
-    description:
-    - cert-lookup-by-ipaddr-port.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  client_cert_ca:
-    description:
-    - client-cert-ca.
-    type: str
-  crl_file:
-    description:
-    - crl-file.
-    type: str
   description:
     description:
     - description.
     type: str
-  destination_ip_blacklist:
-    description:
-    - destination-ip-blacklist.
-    type: str
-  destination_ip_whitelist:
-    description:
-    - destination-ip-whitelist.
-    type: str
-  forward_proxy_bypass_default_action:
-    description:
-    - forward-proxy-bypass-default-action.
-    - If the task does not give it, the module does not change it. The device uses V(intercept) when nothing is set.
-    type: str
-  generic_alert:
-    description:
-    - generic-alert.
-    - If the task does not give it, the module does not change it. The device uses V(enabled) when nothing is set.
-    type: str
-  handshake_timeout:
-    description:
-    - handshake-timeout.
-    type: str
-  hostname_blacklist:
-    description:
-    - hostname-blacklist.
-    type: str
-  hostname_whitelist:
-    description:
-    - hostname-whitelist.
-    type: str
-  inherit_certkeychain:
-    description:
-    - inherit-certkeychain.
-    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
-    type: str
-  max_active_handshakes:
-    description:
-    - max-active-handshakes.
-    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
-    type: str
-  max_aggregate_renegotiation_per_minute:
-    description:
-    - max-aggregate-renegotiation-per-minute.
-    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
-    type: str
-  max_renegotiations_per_minute:
-    description:
-    - max-renegotiations-per-minute.
-    - If the task does not give it, the module does not change it. The device uses V(5) when nothing is set.
-    type: int
-  maximum_record_size:
-    description:
-    - maximum-record-size.
-    type: int
-  mod_ssl_methods:
-    description:
-    - mod-ssl-methods.
-    type: str
-  mode:
-    description:
-    - mode.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  notify_cert_status_to_virtual_server:
-    description:
-    - notify-cert-status-to-virtual-server.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  ocsp_stapling:
-    description:
-    - ocsp-stapling.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  tm_partition:
-    description:
-    - tm-partition.
-    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
-    type: str
   passphrase:
     description:
     - passphrase.
-    type: str
-  peer_cert_mode:
-    description:
-    - peer-cert-mode.
-    - If the task does not give it, the module does not change it. The device uses V(ignore) when nothing is set.
-    type: str
-  peer_no_renegotiate_timeout:
-    description:
-    - peer-no-renegotiate-timeout.
-    - If the task does not give it, the module does not change it. The device uses V(10) when nothing is set.
-    type: str
-  proxy_ca_cert:
-    description:
-    - proxy-ca-cert.
-    type: str
-  proxy_ca_key:
-    description:
-    - proxy-ca-key.
+    - The library sends it only through a connection that verifies the device, and the journal does not have it. Give O(secret_version) with it.
     type: str
   proxy_ca_passphrase:
     description:
     - proxy-ca-passphrase.
+    - The library sends it only through a connection that verifies the device, and the journal does not have it. Give O(secret_version) with it.
     type: str
-  proxy_ssl:
+  cert_key_chain:
     description:
-    - proxy-ssl.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  proxy_ssl_passthrough:
-    description:
-    - proxy-ssl-passthrough.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  renegotiate_max_record_delay:
-    description:
-    - renegotiate-max-record-delay.
-    type: str
-  renegotiate_period:
-    description:
-    - renegotiate-period.
-    type: str
-  renegotiate_size:
-    description:
-    - renegotiate-size.
-    type: str
-  renegotiation:
-    description:
-    - renegotiation.
-    type: str
-  retain_certificate:
-    description:
-    - retain-certificate.
-    - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
-    type: str
-  secure_renegotiation:
-    description:
-    - secure-renegotiation.
-    - If the task does not give it, the module does not change it. The device uses V(request) when nothing is set.
-    type: str
-  server_name:
-    description:
-    - server-name.
-    type: str
-  session_mirroring:
-    description:
-    - session-mirroring.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  session_ticket:
-    description:
-    - session-ticket.
-    type: str
-  session_ticket_timeout:
-    description:
-    - session-ticket-timeout.
-    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
-    type: int
-  sni_default:
-    description:
-    - sni-default.
-    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
-    type: str
-  sni_require:
-    description:
-    - sni-require.
-    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
-    type: str
-  source_ip_blacklist:
-    description:
-    - source-ip-blacklist.
-    type: str
-  source_ip_whitelist:
-    description:
-    - source-ip-whitelist.
-    type: str
-  ssl_forward_proxy:
-    description:
-    - ssl-forward-proxy.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  ssl_forward_proxy_bypass:
-    description:
-    - ssl-forward-proxy-bypass.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  ssl_sign_hash:
-    description:
-    - ssl-sign-hash.
-    - If the task does not give it, the module does not change it. The device uses V(any) when nothing is set.
-    type: str
-  strict_resume:
-    description:
-    - strict-resume.
-    type: str
-  unclean_shutdown:
-    description:
-    - unclean-shutdown.
-    type: str
+    - cert-key-chain.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      cert:
+        description:
+        - cert.
+        type: str
+      key:
+        description:
+        - key.
+        type: str
+      chain:
+        description:
+        - chain.
+        - If the task does not give it, the module does not change it. The device uses V(none) when nothing is set.
+        type: str
+      passphrase:
+        description:
+        - passphrase.
+        - The library sends it only through a connection that verifies the device, and the journal does not have it. Give O(secret_version) with it.
+        type: str
+      usage:
+        description:
+        - usage.
+        - If the task does not give it, the module does not change it. The device uses V(SERVER) when nothing is set.
+        - Only a replacement of the object changes it.
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
 """
 
 EXAMPLES = r"""
@@ -387,15 +420,13 @@ OPTIONS = {
     "key": {"field": "key", "type": "str"},
     "chain": {"field": "chain", "type": "str"},
     "ciphers": {"field": "ciphers", "type": "str"},
-    "options": {"field": "options", "type": "str"},
-    "alert_timeout": {"field": "alert-timeout", "type": "str"},
     "allow_dynamic_record_sizing": {
         "field": "allow-dynamic-record-sizing",
         "type": "str",
     },
+    "options": {"field": "options", "type": "str"},
     "allow_expired_crl": {"field": "allow-expired-crl", "type": "str"},
     "allow_non_ssl": {"field": "allow-non-ssl", "type": "str"},
-    "app_service": {"field": "app-service", "type": "str"},
     "authenticate": {"field": "authenticate", "type": "str"},
     "authenticate_depth": {"field": "authenticate-depth", "type": "int"},
     "bypass_on_client_cert_fail": {
@@ -408,10 +439,13 @@ OPTIONS = {
         "type": "str",
         "device_default": "disabled",
     },
+    "c3d_drop_unknown_ocsp_status": {
+        "field": "c3d-drop-unknown-ocsp-status",
+        "type": "str",
+    },
     "ca_file": {"field": "ca-file", "type": "str"},
     "cache_size": {"field": "cache-size", "type": "int"},
     "cache_timeout": {"field": "cache-timeout", "type": "int"},
-    "cert_extension_includes": {"field": "cert-extension-includes", "type": "str"},
     "cert_lifespan": {"field": "cert-lifespan", "type": "int", "device_default": "30"},
     "cert_lookup_by_ipaddr_port": {
         "field": "cert-lookup-by-ipaddr-port",
@@ -419,10 +453,7 @@ OPTIONS = {
         "device_default": "disabled",
     },
     "client_cert_ca": {"field": "client-cert-ca", "type": "str"},
-    "crl_file": {"field": "crl-file", "type": "str"},
-    "description": {"field": "description", "type": "str"},
-    "destination_ip_blacklist": {"field": "destination-ip-blacklist", "type": "str"},
-    "destination_ip_whitelist": {"field": "destination-ip-whitelist", "type": "str"},
+    "data_0rtt": {"field": "data-0rtt", "type": "str"},
     "forward_proxy_bypass_default_action": {
         "field": "forward-proxy-bypass-default-action",
         "type": "str",
@@ -434,13 +465,17 @@ OPTIONS = {
         "device_default": "enabled",
     },
     "handshake_timeout": {"field": "handshake-timeout", "type": "str"},
-    "hostname_blacklist": {"field": "hostname-blacklist", "type": "str"},
-    "hostname_whitelist": {"field": "hostname-whitelist", "type": "str"},
-    "inherit_certkeychain": {
-        "field": "inherit-certkeychain",
+    "log_publisher": {"field": "log-publisher", "type": "str"},
+    "log_ssl_c3d_events": {"field": "log-ssl-c3d-events", "type": "str"},
+    "log_ssl_client_authentication_events": {
+        "field": "log-ssl-client-authentication-events",
         "type": "str",
-        "device_default": "false",
     },
+    "log_ssl_forward_proxy_events": {
+        "field": "log-ssl-forward-proxy-events",
+        "type": "str",
+    },
+    "log_ssl_handshake_events": {"field": "log-ssl-handshake-events", "type": "str"},
     "max_active_handshakes": {
         "field": "max-active-handshakes",
         "type": "str",
@@ -469,12 +504,6 @@ OPTIONS = {
         "type": "str",
         "device_default": "disabled",
     },
-    "tm_partition": {
-        "field": "tm-partition",
-        "type": "str",
-        "device_default": "Common",
-    },
-    "passphrase": {"field": "passphrase", "type": "str"},
     "peer_cert_mode": {
         "field": "peer-cert-mode",
         "type": "str",
@@ -485,9 +514,6 @@ OPTIONS = {
         "type": "str",
         "device_default": "10",
     },
-    "proxy_ca_cert": {"field": "proxy-ca-cert", "type": "str"},
-    "proxy_ca_key": {"field": "proxy-ca-key", "type": "str"},
-    "proxy_ca_passphrase": {"field": "proxy-ca-passphrase", "type": "str"},
     "proxy_ssl": {"field": "proxy-ssl", "type": "str", "device_default": "disabled"},
     "proxy_ssl_passthrough": {
         "field": "proxy-ssl-passthrough",
@@ -525,8 +551,7 @@ OPTIONS = {
     },
     "sni_default": {"field": "sni-default", "type": "str", "device_default": "false"},
     "sni_require": {"field": "sni-require", "type": "str", "device_default": "false"},
-    "source_ip_blacklist": {"field": "source-ip-blacklist", "type": "str"},
-    "source_ip_whitelist": {"field": "source-ip-whitelist", "type": "str"},
+    "ssl_c3d": {"field": "ssl-c3d", "type": "str"},
     "ssl_forward_proxy": {
         "field": "ssl-forward-proxy",
         "type": "str",
@@ -537,9 +562,40 @@ OPTIONS = {
         "type": "str",
         "device_default": "disabled",
     },
+    "ssl_forward_proxy_verified_handshake": {
+        "field": "ssl-forward-proxy-verified-handshake",
+        "type": "str",
+    },
     "ssl_sign_hash": {"field": "ssl-sign-hash", "type": "str", "device_default": "any"},
     "strict_resume": {"field": "strict-resume", "type": "str"},
     "unclean_shutdown": {"field": "unclean-shutdown", "type": "str"},
+    "alert_timeout": {"field": "alert-timeout", "type": "str"},
+    "description": {"field": "description", "type": "str"},
+    "passphrase": {"field": "passphrase", "type": "str", "secret": True},
+    "proxy_ca_passphrase": {
+        "field": "proxy-ca-passphrase",
+        "type": "str",
+        "secret": True,
+    },
+    "cert_key_chain": {
+        "field": "cert-key-chain",
+        "type": "list",
+        "elements": "dict",
+        "part": "ltm/profile/client-ssl/cert-key-chain",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "cert": {"field": "cert", "type": "str"},
+            "key": {"field": "key", "type": "str"},
+            "chain": {"field": "chain", "type": "str", "device_default": "none"},
+            "passphrase": {"field": "passphrase", "type": "str", "secret": True},
+            "usage": {
+                "field": "usage",
+                "type": "str",
+                "device_default": "SERVER",
+                "replace_only": True,
+            },
+        },
+    },
 }
 
 

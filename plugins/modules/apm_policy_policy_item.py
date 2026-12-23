@@ -60,28 +60,6 @@ options:
     - Agents.
     type: list
     elements: str
-  app_service:
-    description:
-    - app-service.
-    type: str
-  loop:
-    description:
-    - loop.
-    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
-    type: str
-  macro:
-    description:
-    - macro.
-    type: str
-  tm_partition:
-    description:
-    - tm-partition.
-    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
-    type: str
-  rules:
-    description:
-    - rules.
-    type: str
 """
 
 EXAMPLES = r"""
@@ -123,15 +101,6 @@ OPTIONS = {
     "color": {"field": "color", "type": "int", "device_default": "1"},
     "item_type": {"field": "item-type", "type": "str", "device_default": "action"},
     "agents": {"field": "agents", "type": "list", "elements": "str"},
-    "app_service": {"field": "app-service", "type": "str"},
-    "loop": {"field": "loop", "type": "str", "device_default": "false"},
-    "macro": {"field": "macro", "type": "str"},
-    "tm_partition": {
-        "field": "tm-partition",
-        "type": "str",
-        "device_default": "Common",
-    },
-    "rules": {"field": "rules", "type": "str"},
 }
 
 

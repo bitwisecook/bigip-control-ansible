@@ -45,22 +45,6 @@ options:
     description:
     - Definition.
     type: str
-  app_service:
-    description:
-    - app-service.
-    type: str
-  check:
-    description:
-    - check.
-    type: str
-  tm_partition:
-    description:
-    - tm-partition.
-    type: str
-  when:
-    description:
-    - when.
-    type: str
 """
 
 EXAMPLES = r"""
@@ -99,10 +83,6 @@ VERSION = 1
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
     "definition": {"field": "code", "type": "str"},
-    "app_service": {"field": "app-service", "type": "str"},
-    "check": {"field": "check", "type": "str"},
-    "tm_partition": {"field": "tm-partition", "type": "str"},
-    "when": {"field": "when", "type": "str"},
 }
 
 

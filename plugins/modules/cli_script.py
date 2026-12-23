@@ -45,48 +45,14 @@ options:
     description:
     - Definition.
     type: str
-  app_service:
-    description:
-    - app-service.
-    type: str
   description:
     description:
-    - description.
+    - Description.
     type: str
   ignore_verification:
     description:
-    - ignore-verification.
+    - Signature is not checked.
     - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
-    type: str
-  tm_partition:
-    description:
-    - tm-partition.
-    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
-    type: str
-  proc:
-    description:
-    - proc.
-    type: str
-  public_cert:
-    description:
-    - public-cert.
-    type: str
-  script_checksum:
-    description:
-    - script-checksum.
-    type: str
-  script_signature:
-    description:
-    - script-signature.
-    type: str
-  signing_action:
-    description:
-    - signing-action.
-    - If the task does not give it, the module does not change it. The device uses V(none) when nothing is set.
-    type: str
-  signing_key:
-    description:
-    - signing-key.
     type: str
 """
 
@@ -126,28 +92,12 @@ VERSION = 1
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
     "definition": {"field": "code", "type": "str"},
-    "app_service": {"field": "app-service", "type": "str"},
     "description": {"field": "description", "type": "str"},
     "ignore_verification": {
         "field": "ignore-verification",
         "type": "str",
         "device_default": "false",
     },
-    "tm_partition": {
-        "field": "tm-partition",
-        "type": "str",
-        "device_default": "Common",
-    },
-    "proc": {"field": "proc", "type": "str"},
-    "public_cert": {"field": "public-cert", "type": "str"},
-    "script_checksum": {"field": "script-checksum", "type": "str"},
-    "script_signature": {"field": "script-signature", "type": "str"},
-    "signing_action": {
-        "field": "signing-action",
-        "type": "str",
-        "device_default": "none",
-    },
-    "signing_key": {"field": "signing-key", "type": "str"},
 }
 
 

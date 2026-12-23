@@ -27,6 +27,7 @@ from ansible.module_utils.basic import AnsibleModule
 try:
     from bigip_control import Adaptor, Connection, Providers, RestDriver, TmshDriver
     from bigip_control.errors import BigipError, InDoubtError, UnavailableError
+    from bigip_control.secret import SecretToken
     from bigip_control.transport import Exchange, Request, Response
 
     HAS_LIBRARY = True
@@ -575,6 +576,7 @@ def converge(
     parts: dict[str, list[dict[str, Any]]],
     *,
     absent: dict[str, list[str]] | None = None,
+    secrets: dict[tuple[str, ...], str] | None = None,
     check: bool,
     driver: Exchange | None = None,
 ) -> dict[str, Any]:
@@ -582,6 +584,8 @@ def converge(
 
     ``desired`` has the catalogue name and value of each field that the task gives. ``parts``
     has, for each part kind, the fields of each part that the task gives, by its name.
+    ``secrets`` has each secret that the task gives, by its field, or by the part kind, the
+    name of the part and its field. The library gets a token for it, and never the value.
     ``absent`` has, for each part kind, the names of the parts to delete. A part that neither
     of them names does not change.
     """
@@ -592,7 +596,21 @@ def converge(
             raise Failure(f"The task both adds and deletes {part_kind} {', '.join(sorted(both))}.",
                           changed=False)
     provider = params["provider"]
-    adaptor, device = open_device(provider, driver, tmsh=needs_shell(kind))
+    secrets = secrets or {}
+    version = params.get("secret_version")
+    if secrets and not version:
+        raise Failure("The task gives a secret, so it needs secret_version. Change the version with the secret.",
+                      changed=False)
+    # The name of a token says which field it is for, so that the journal knows it in the next run.
+    tokens = {"ansible-" + hashlib.sha256("\n".join((kind, params["name"], *where)).encode()).hexdigest()[:24]: where
+              for where in secrets}
+
+    def resolve(lookup: Any) -> str | None:
+        where = tokens.get(lookup.location) if lookup.version == version else None
+        return secrets[where] if where else None
+
+    adaptor, device = open_device(provider, driver, tmsh=needs_shell(kind),
+                                  resolver=resolve if secrets else None)
     tasks = Tasks(provider["journal"])
     task = params.get("_bigip_task") or f"{kind} {params['name']}"
     timeout = float(provider.get("timeout") or 60)
@@ -638,6 +656,9 @@ def converge(
                 for name in sorted(set(names)):
                     if (part_kind, name) in existing:
                         tx.delete(key.part(part_kind, name))
+            for token, where in tokens.items():
+                path = [where[0].rsplit("/", 1)[-1], *where[1:]] if len(where) > 1 else list(where)
+                tx.secret(key, path, SecretToken(token, version=version))
         owner = provider.get("owner")
         draft = device.transaction(owner=owner)
         edits(draft)
@@ -657,8 +678,8 @@ def converge(
             return result
         request = next_request(adaptor, tasks, task, preview.digest)
         if request is None:
-            return converge(params, kind, desired, parts, absent=absent, check=check,
-                            driver=driver)
+            return converge(params, kind, desired, parts, absent=absent, secrets=secrets,
+                            check=check, driver=driver)
         tx = device.transaction(request_id=request, owner=owner,
                                 audit=provider.get("audit") or "on-recovery")
         edits(tx)
@@ -699,6 +720,8 @@ def diff(before: Any, preview: Any) -> dict[str, Any]:
             value = "added"
         elif edit["op"] == "delete":
             value = "deleted"
+        elif edit["op"] == "secret":
+            value = f"secret, version {edit['token'].get('version')}"
         else:
             value = None
         before_value = change["before"]
@@ -713,9 +736,17 @@ def diff(before: Any, preview: Any) -> dict[str, Any]:
 
 
 def _put(tree: dict[str, Any], where: list[str], value: Any) -> None:
-    """Puts a value into nested dicts, by its path."""
+    """Puts a value into nested dicts, by its path. An object can be new and have changes of
+    its fields too. Then its own value has the name ``.``."""
     for name in where[:-1]:
-        tree = tree.setdefault(name, {})
+        inner = tree.setdefault(name, {})
+        if not isinstance(inner, dict):
+            inner = tree[name] = {} if inner is None else {".": inner}
+        tree = inner
+    if isinstance(tree.get(where[-1]), dict) and not isinstance(value, dict):
+        tree, where = tree[where[-1]], ["."]
+        if value is None:
+            return
     tree[where[-1]] = value
 
 
@@ -732,6 +763,8 @@ def spec_of(options: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
             entry["elements"] = option["elements"]
         if option.get("required"):
             entry["required"] = True
+        if option.get("secret"):
+            entry["no_log"] = True
         if "options" in option:
             entry["options"] = spec_of(option["options"])
             if "part" in option:
@@ -757,13 +790,17 @@ class KindModule:
             **INTERNAL,
         }
         spec.update(spec_of(self.options))
+        if any(option.get("secret") or any(sub.get("secret") for sub in option.get("options", {}).values())
+               for option in self.options.values()):
+            spec["secret_version"] = {"type": "str", "no_log": False}
         return spec
 
     def desired(
         self, params: dict[str, Any],
-    ) -> tuple[dict[str, Any], dict[str, list[dict[str, Any]]], dict[str, list[str]]]:
-        """The fields that the task gives, by catalogue name, the parts, and the names of the
-        parts that the task deletes."""
+    ) -> tuple[dict[str, Any], dict[str, list[dict[str, Any]]], dict[str, list[str]], dict[tuple[str, ...], str]]:
+        """The fields that the task gives, by catalogue name, the parts, the names of the
+        parts that the task deletes, and the secrets."""
+        secrets: dict[tuple[str, ...], str] = {}
         desired: dict[str, Any] = {}
         parts: dict[str, list[dict[str, Any]]] = {}
         absent: dict[str, list[str]] = {}
@@ -779,21 +816,27 @@ class KindModule:
                         continue
                     entry = {"name": item["name"]}
                     for sub, sub_option in option["options"].items():
-                        if sub != "name" and item.get(sub) is not None:
+                        if sub_option.get("secret"):
+                            if item.get(sub) is not None:
+                                secrets[(option["part"], item["name"], sub_option["field"])] = item[sub]
+                        elif sub != "name" and item.get(sub) is not None:
                             entry[sub_option["field"]] = item[sub]
                     entries.append(entry)
                 parts[option["part"]] = entries
                 continue
-            desired[option["field"]] = value
-        return desired, parts, absent
+            if option.get("secret"):
+                secrets[(option["field"],)] = value
+            else:
+                desired[option["field"]] = value
+        return desired, parts, absent, secrets
 
     def run(self) -> None:
         module = AnsibleModule(argument_spec=self.argument_spec(), supports_check_mode=True)
         if not HAS_LIBRARY:
             module.fail_json(msg="The bigip_control Python package is not installed.")
-        desired, parts, absent = self.desired(module.params)
+        desired, parts, absent, secrets = self.desired(module.params)
         try:
-            result = converge(module.params, self.kind, desired, parts, absent=absent,
+            result = converge(module.params, self.kind, desired, parts, absent=absent, secrets=secrets,
                               check=module.check_mode)
         except Failure as error:
             module.fail_json(**warn(module, error.result))

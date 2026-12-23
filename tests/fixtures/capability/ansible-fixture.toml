@@ -183,3 +183,39 @@ driver = "rest"
 route = "route:rest-object:1"
 version = "21.1.0.4"
 build = "0.0.3"
+
+[[capability]]
+id = "ltm/profile/client-ssl#add-part@ansible-fixture"
+operation = "add-part"
+kind = "ltm/profile/client-ssl"
+driver = "rest"
+route = "route:rest-part:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "ltm/profile/client-ssl#set-secret@ansible-fixture"
+operation = "set-secret"
+kind = "ltm/profile/client-ssl"
+driver = "rest"
+route = "route:rest-object:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "ltm/profile/client-ssl#set-member-secret@ansible-fixture"
+operation = "set-member-secret"
+kind = "ltm/profile/client-ssl"
+driver = "rest"
+route = "route:rest-part:1"
+version = "21.1.0.4"
+build = "0.0.3"
+
+[[capability]]
+id = "ltm/profile/client-ssl#delete@ansible-fixture"
+operation = "delete"
+kind = "ltm/profile/client-ssl"
+driver = "rest"
+route = "route:rest-object:1"
+version = "21.1.0.4"
+build = "0.0.3"

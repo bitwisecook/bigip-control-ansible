@@ -46,23 +46,6 @@ options:
     - File.
     - Only a replacement of the object changes it.
     type: str
-  app_service:
-    description:
-    - app-service.
-    type: str
-  description:
-    description:
-    - description.
-    type: str
-  tm_partition:
-    description:
-    - tm-partition.
-    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
-    type: str
-  type:
-    description:
-    - type.
-    type: str
 """
 
 EXAMPLES = r"""
@@ -105,14 +88,6 @@ OPTIONS = {
         "type": "str",
         "replace_only": True,
     },
-    "app_service": {"field": "app-service", "type": "str"},
-    "description": {"field": "description", "type": "str"},
-    "tm_partition": {
-        "field": "tm-partition",
-        "type": "str",
-        "device_default": "Common",
-    },
-    "type": {"field": "type", "type": "str"},
 }
 
 

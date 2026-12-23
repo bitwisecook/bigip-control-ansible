@@ -50,44 +50,84 @@ options:
     description:
     - Description. Operator-supplied description.
     type: str
+  auto_lasthop:
+    description:
+    - Auto last hop. Controls automatic last-hop selection for return traffic.
+    - If the task does not give it, the module does not change it. The device uses V(default) when nothing is set.
+    type: str
   destination:
     description:
     - Destination. Listener address and service port. A BIG-IP address can include a route-domain suffix.
+    type: str
+  cmp_enabled:
+    description:
+    - CMP enabled. Controls Clustered Multiprocessing acceleration on supported platforms.
+    - If the task does not give it, the module does not change it. The device uses V(yes) when nothing is set.
     type: str
   ip_protocol:
     description:
     - Protocol. IP protocol matched by the listener, such as TCP or UDP.
     - If the task does not give it, the module does not change it. The device uses V(any) when nothing is set.
     type: str
+  connection_limit:
+    description:
+    - Connection limit. Maximum concurrent connections handled by this listener.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
+    type: int
   source:
     description:
     - Source address. Source address or network allowed to match this virtual.
-    - If the task does not give it, the module does not change it. The device uses V(0.0.0.0/0) when nothing is set.
     type: str
   enabled:
     description:
     - State. Allows this listener to accept new connections.
     - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
     type: bool
+  eviction_protected:
+    description:
+    - Eviction protected.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    type: str
   default_pool:
     description:
     - Default pool. Default LTM pool that receives traffic unless policy or an iRule directs it elsewhere.
+    type: str
+  fallback_persistence:
+    description:
+    - Fallback persistence profile. Persistence profile used when the default persistence profile is unavailable.
+    type: str
+  flow_eviction_policy:
+    description:
+    - Flow eviction policy. Policy for evicting flows as connection usage approaches its limit.
     type: str
   rules:
     description:
     - iRules.
     type: list
     elements: str
+  fw_enforced_policy:
+    description:
+    - Enforced firewall policy. Firewall policy actively applied to traffic.
+    type: str
   vlans:
     description:
     - VLANs and tunnels.
     type: list
     elements: str
+  fw_staged_policy:
+    description:
+    - Staged firewall policy. Firewall policy evaluated in staged mode.
+    type: str
   vlans_enabled:
     description:
     - VLAN list is an allow list. Interprets the selected VLAN list as an allow list for this virtual.
     - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
     type: bool
+  gtm_score:
+    description:
+    - GTM score. Score available to BIG-IP DNS load-balancing decisions.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
+    type: int
   traffic_matching_criteria:
     description:
     - Traffic matching criteria.
@@ -97,147 +137,113 @@ options:
     - ACME HTTP-01 challenge.
     - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
-  app_service:
-    description:
-    - app-service. Application service that owns the object.
-    type: str
-  auto_lasthop:
-    description:
-    - auto-lasthop. Controls automatic last-hop selection for return traffic.
-    - If the task does not give it, the module does not change it. The device uses V(default) when nothing is set.
-    type: str
-  bwc_policy:
-    description:
-    - bwc-policy. Bandwidth controller policy for inbound traffic.
-    type: str
-  cmp_enabled:
-    description:
-    - cmp-enabled. Controls Clustered Multiprocessing acceleration on supported platforms.
-    - If the task does not give it, the module does not change it. The device uses V(yes) when nothing is set.
-    type: str
-  connection_limit:
-    description:
-    - connection-limit. Maximum concurrent connections handled by this listener.
-    type: int
-  dhcp_relay:
-    description:
-    - dhcp-relay. Relays DHCP requests to members of the selected pool.
-    - If the task does not give it, the module does not change it. The device uses V(pool-based) when nothing is set.
-    type: bool
-  disabled:
-    description:
-    - disabled. Stops accepting new connections while allowing existing connections to finish.
-    - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
-    type: bool
-  fallback_persistence:
-    description:
-    - fallback-persistence. Persistence profile used when the default persistence profile is unavailable.
-    type: str
-  flow_eviction_policy:
-    description:
-    - flow-eviction-policy. Policy for evicting flows as connection usage approaches its limit.
-    type: str
-  fw_enforced_policy:
-    description:
-    - fw-enforced-policy. Firewall policy actively applied to traffic.
-    type: str
-  fw_staged_policy:
-    description:
-    - fw-staged-policy. Firewall policy evaluated in staged mode.
-    type: str
-  gtm_score:
-    description:
-    - gtm-score. Score available to BIG-IP DNS load-balancing decisions.
-    type: int
-  internal:
-    description:
-    - internal. Identifies a virtual used internally by another virtual, such as for content adaptation.
-    - If the task does not give it, the module does not change it. The device uses V(pool-based) when nothing is set.
-    type: bool
-  ip_forward:
-    description:
-    - ip-forward. Forwards packets to the original destination without selecting a pool member.
-    - If the task does not give it, the module does not change it. The device uses V(pool-based) when nothing is set.
-    type: bool
-  ip_intelligence_policy:
-    description:
-    - ip-intelligence-policy. Attached IP Intelligence policy.
-    type: str
-  l2_forward:
-    description:
-    - l2-forward. Enables Layer 2 forwarding for the applicable VLAN.
-    - If the task does not give it, the module does not change it. The device uses V(pool-based) when nothing is set.
-    type: bool
   last_hop_pool:
     description:
-    - last-hop-pool. Pool of last-hop routers used for reply traffic.
+    - Last hop pool. Pool of last-hop routers used for reply traffic.
     type: str
   mask:
     description:
-    - mask. Address mask for matching a network virtual destination.
-    - If the task does not give it, the module does not change it. The device uses V(ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff) when nothing is set.
+    - Mask. Address mask for matching a network virtual destination.
     type: str
   mirror:
     description:
-    - mirror. Controls connection state mirroring to the standby member.
-    type: str
-  mobile_app_tunnel:
-    description:
-    - mobile-app-tunnel. Deprecated since version 13.1.
+    - Connection mirroring. Controls connection state mirroring to the standby member.
     - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   nat64:
     description:
-    - nat64. Controls translation between IPv6 and IPv4 on the virtual.
+    - NAT64. Controls translation between IPv6 and IPv4 on the virtual.
     - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  tm_partition:
-    description:
-    - tm-partition. Administrative partition indicated by this property.
-    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
     type: str
   per_flow_request_access_policy:
     description:
-    - per-flow-request-access-policy. Per-flow request access policy reference.
+    - Per flow request access policy. Per-flow request access policy reference.
     type: str
   rate_class:
     description:
-    - rate-class. Name of the configured traffic rate class.
+    - Rate class. Name of the configured traffic rate class.
     type: str
   rate_limit:
     description:
-    - rate-limit. Maximum accepted connection rate per second.
-    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
+    - Connection rate limit. Maximum accepted connection rate per second.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   rate_limit_dst_mask:
     description:
-    - rate-limit-dst-mask. Destination prefix length used for address-based rate-limit buckets. The value 0 means the full address.
+    - Rate limit destination mask. Destination prefix length used for address-based rate-limit buckets. The value 0 means the full address.
     - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: int
   rate_limit_mode:
     description:
-    - rate-limit-mode. Selects whether rate limits are grouped by virtual, source address, destination address, or a combination.
+    - Rate limit mode. Selects whether rate limits are grouped by virtual, source address, destination address, or a combination.
     - If the task does not give it, the module does not change it. The device uses V(object) when nothing is set.
     type: str
   rate_limit_src_mask:
     description:
-    - rate-limit-src-mask. Source prefix length used for address-based rate-limit buckets. The value 0 means the full address.
+    - Rate limit source mask. Source prefix length used for address-based rate-limit buckets. The value 0 means the full address.
     - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: int
-  reject:
+  serverssl_use_sni:
     description:
-    - reject. Rejects traffic addressed to this virtual.
-    - If the task does not give it, the module does not change it. The device uses V(pool-based) when nothing is set.
-    type: bool
+    - Server SSL uses SNI.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    type: str
   service_down_immediate_action:
     description:
-    - service-down-immediate-action. Action on a new client SYN while the virtual is unavailable.
+    - Service down immediate action. Action on a new client SYN while the virtual is unavailable.
     - If the task does not give it, the module does not change it. The device uses V(none) when nothing is set.
     type: str
   service_policy:
     description:
-    - service-policy. Attached service policy name.
+    - Service policy. Attached service policy name.
     type: str
+  source_port:
+    description:
+    - Source port. Controls whether source ports are preserved or translated.
+    - If the task does not give it, the module does not change it. The device uses V(preserve) when nothing is set.
+    type: str
+  translate_address:
+    description:
+    - Translate address. Controls destination address translation to a pool member.
+    type: str
+  translate_port:
+    description:
+    - Translate port. Controls destination port translation to a pool member.
+    type: str
+  transparent_nexthop:
+    description:
+    - Transparent next hop. Egress interface for the traffic. It preserves the Layer 2 address, and thus disables Layer 3 address translation.
+    type: str
+  dhcp_relay:
+    description:
+    - DHCP relay. Relays DHCP requests to members of the selected pool.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+    - Only a replacement of the object changes it.
+    type: bool
+  internal:
+    description:
+    - Internal. Identifies a virtual used internally by another virtual, such as for content adaptation.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+    - Only a replacement of the object changes it.
+    type: bool
+  ip_forward:
+    description:
+    - IP forwarding. Forwards packets to the original destination without selecting a pool member.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+    - Only a replacement of the object changes it.
+    type: bool
+  l2_forward:
+    description:
+    - Layer 2 forwarding. Enables Layer 2 forwarding for the applicable VLAN.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+    - Only a replacement of the object changes it.
+    type: bool
+  reject:
+    description:
+    - Reject. Rejects traffic addressed to this virtual.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+    - Only a replacement of the object changes it.
+    type: bool
   snat:
     description:
     - snat. Legacy SNAT automap setting. Use the source address translation group on supported builds.
@@ -246,98 +252,31 @@ options:
     description:
     - snatpool. Legacy SNAT pool name. See the source address translation group.
     type: str
-  source_port:
-    description:
-    - source-port. Controls whether source ports are preserved or translated.
-    - If the task does not give it, the module does not change it. The device uses V(preserve) when nothing is set.
-    type: str
-  stateless:
-    description:
-    - stateless. Distributes packets without retaining connection state.
-    - If the task does not give it, the module does not change it. The device uses V(pool-based) when nothing is set.
-    type: bool
-  syn_cookie_status:
-    description:
-    - syn-cookie-status. TMM-reported SYN cookie status.
-    - If the task does not give it, the module does not change it. The device uses V(not-activated) when nothing is set.
-    type: str
-  throughput_capacity:
-    description:
-    - throughput-capacity. Virtual-server throughput capacity, expressed in Mbps.
-    type: int
-  traffic_acceleration_status:
-    description:
-    - traffic-acceleration-status. Shows whether the virtual uses a traffic acceleration profile. The system sets this value.
-    - If the task does not give it, the module does not change it. The device uses V(none) when nothing is set.
-    type: str
-  translate_address:
-    description:
-    - translate-address. Controls destination address translation to a pool member.
-    - If the task does not give it, the module does not change it. The device uses V(enabled) when nothing is set.
-    type: str
-  translate_port:
-    description:
-    - translate-port. Controls destination port translation to a pool member.
-    - If the task does not give it, the module does not change it. The device uses V(enabled) when nothing is set.
-    type: str
-  transparent_nexthop:
-    description:
-    - transparent-nexthop. Egress interface for the traffic. It preserves the Layer 2 address, and thus disables Layer 3 address translation.
-    type: str
-  urldb_feed_policy:
-    description:
-    - urldb-feed-policy. Legacy attached URL database feed policy.
-    type: str
-  vlans_disabled:
-    description:
-    - vlans-disabled. Interprets the selected VLAN list as a deny list for this virtual.
-    type: bool
-  vs_index:
-    description:
-    - vs-index. Unique index that the system gives to the virtual.
-    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
-    type: int
-  fw_enforced_policy_rules:
-    description:
-    - fw-enforced-policy-rules.
-    type: str
-  fw_staged_policy_rules:
-    description:
-    - fw-staged-policy-rules.
-    type: str
-  policies:
-    description:
-    - policies.
-    type: list
-    elements: str
   profiles:
     description:
     - profiles. Profiles associated with the virtual. REST can return these as a subcollection reference.
-    type: str
-  security_nat_rules:
-    description:
-    - security-nat-rules.
-    type: str
-  auth:
-    description:
-    - auth.
     type: list
-    elements: str
-  related_rules:
-    description:
-    - related-rules.
-    type: list
-    elements: str
-  security_log_profiles:
-    description:
-    - security-log-profiles.
-    type: list
-    elements: str
-  traffic_classes:
-    description:
-    - traffic-classes.
-    type: list
-    elements: str
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      context:
+        description:
+        - context.
+        - If the task does not give it, the module does not change it. The device uses V(all) when nothing is set.
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
 """
 
 EXAMPLES = r"""
@@ -381,80 +320,55 @@ OPTIONS = {
         "device_default": "yes",
     },
     "description": {"field": "description", "type": "str"},
+    "auto_lasthop": {
+        "field": "auto-lasthop",
+        "type": "str",
+        "device_default": "default",
+    },
     "destination": {"field": "destination", "type": "str"},
+    "cmp_enabled": {"field": "cmp-enabled", "type": "str", "device_default": "yes"},
     "ip_protocol": {"field": "ip-protocol", "type": "str", "device_default": "any"},
-    "source": {"field": "source", "type": "str", "device_default": "0.0.0.0/0"},
+    "connection_limit": {
+        "field": "connection-limit",
+        "type": "int",
+        "device_default": "0",
+    },
+    "source": {"field": "source", "type": "str"},
     "enabled": {"field": "enabled", "type": "bool", "device_default": "true"},
+    "eviction_protected": {
+        "field": "eviction-protected",
+        "type": "str",
+        "device_default": "disabled",
+    },
     "default_pool": {"field": "default-pool", "type": "str"},
+    "fallback_persistence": {"field": "fallback-persistence", "type": "str"},
+    "flow_eviction_policy": {"field": "flow-eviction-policy", "type": "str"},
     "rules": {"field": "rules", "type": "list", "elements": "str"},
+    "fw_enforced_policy": {"field": "fw-enforced-policy", "type": "str"},
     "vlans": {"field": "vlans", "type": "list", "elements": "str"},
+    "fw_staged_policy": {"field": "fw-staged-policy", "type": "str"},
     "vlans_enabled": {
         "field": "vlans-enabled",
         "type": "bool",
         "device_default": "false",
     },
+    "gtm_score": {"field": "gtm-score", "type": "int", "device_default": "0"},
     "traffic_matching_criteria": {"field": "traffic-matching-criteria", "type": "str"},
     "acmev2_challenge": {
         "field": "acmev2-challenge",
         "type": "str",
         "device_default": "disabled",
     },
-    "app_service": {"field": "app-service", "type": "str"},
-    "auto_lasthop": {
-        "field": "auto-lasthop",
-        "type": "str",
-        "device_default": "default",
-    },
-    "bwc_policy": {"field": "bwc-policy", "type": "str"},
-    "cmp_enabled": {"field": "cmp-enabled", "type": "str", "device_default": "yes"},
-    "connection_limit": {"field": "connection-limit", "type": "int"},
-    "dhcp_relay": {
-        "field": "dhcp-relay",
-        "type": "bool",
-        "device_default": "pool-based",
-    },
-    "disabled": {"field": "disabled", "type": "bool", "device_default": "true"},
-    "fallback_persistence": {"field": "fallback-persistence", "type": "str"},
-    "flow_eviction_policy": {"field": "flow-eviction-policy", "type": "str"},
-    "fw_enforced_policy": {"field": "fw-enforced-policy", "type": "str"},
-    "fw_staged_policy": {"field": "fw-staged-policy", "type": "str"},
-    "gtm_score": {"field": "gtm-score", "type": "int"},
-    "internal": {"field": "internal", "type": "bool", "device_default": "pool-based"},
-    "ip_forward": {
-        "field": "ip-forward",
-        "type": "bool",
-        "device_default": "pool-based",
-    },
-    "ip_intelligence_policy": {"field": "ip-intelligence-policy", "type": "str"},
-    "l2_forward": {
-        "field": "l2-forward",
-        "type": "bool",
-        "device_default": "pool-based",
-    },
     "last_hop_pool": {"field": "last-hop-pool", "type": "str"},
-    "mask": {
-        "field": "mask",
-        "type": "str",
-        "device_default": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
-    },
-    "mirror": {"field": "mirror", "type": "str"},
-    "mobile_app_tunnel": {
-        "field": "mobile-app-tunnel",
-        "type": "str",
-        "device_default": "disabled",
-    },
+    "mask": {"field": "mask", "type": "str"},
+    "mirror": {"field": "mirror", "type": "str", "device_default": "disabled"},
     "nat64": {"field": "nat64", "type": "str", "device_default": "disabled"},
-    "tm_partition": {
-        "field": "tm-partition",
-        "type": "str",
-        "device_default": "Common",
-    },
     "per_flow_request_access_policy": {
         "field": "per-flow-request-access-policy",
         "type": "str",
     },
     "rate_class": {"field": "rate-class", "type": "str"},
-    "rate_limit": {"field": "rate-limit", "type": "str", "device_default": "0"},
+    "rate_limit": {"field": "rate-limit", "type": "str", "device_default": "disabled"},
     "rate_limit_dst_mask": {
         "field": "rate-limit-dst-mask",
         "type": "int",
@@ -470,59 +384,67 @@ OPTIONS = {
         "type": "int",
         "device_default": "0",
     },
-    "reject": {"field": "reject", "type": "bool", "device_default": "pool-based"},
+    "serverssl_use_sni": {
+        "field": "serverssl-use-sni",
+        "type": "str",
+        "device_default": "disabled",
+    },
     "service_down_immediate_action": {
         "field": "service-down-immediate-action",
         "type": "str",
         "device_default": "none",
     },
     "service_policy": {"field": "service-policy", "type": "str"},
-    "snat": {"field": "snat", "type": "str"},
-    "snatpool": {"field": "snatpool", "type": "str"},
     "source_port": {
         "field": "source-port",
         "type": "str",
         "device_default": "preserve",
     },
-    "stateless": {"field": "stateless", "type": "bool", "device_default": "pool-based"},
-    "syn_cookie_status": {
-        "field": "syn-cookie-status",
-        "type": "str",
-        "device_default": "not-activated",
-    },
-    "throughput_capacity": {"field": "throughput-capacity", "type": "int"},
-    "traffic_acceleration_status": {
-        "field": "traffic-acceleration-status",
-        "type": "str",
-        "device_default": "none",
-    },
-    "translate_address": {
-        "field": "translate-address",
-        "type": "str",
-        "device_default": "enabled",
-    },
-    "translate_port": {
-        "field": "translate-port",
-        "type": "str",
-        "device_default": "enabled",
-    },
+    "translate_address": {"field": "translate-address", "type": "str"},
+    "translate_port": {"field": "translate-port", "type": "str"},
     "transparent_nexthop": {"field": "transparent-nexthop", "type": "str"},
-    "urldb_feed_policy": {"field": "urldb-feed-policy", "type": "str"},
-    "vlans_disabled": {"field": "vlans-disabled", "type": "bool"},
-    "vs_index": {"field": "vs-index", "type": "int", "device_default": "0"},
-    "fw_enforced_policy_rules": {"field": "fw-enforced-policy-rules", "type": "str"},
-    "fw_staged_policy_rules": {"field": "fw-staged-policy-rules", "type": "str"},
-    "policies": {"field": "policies", "type": "list", "elements": "str"},
-    "profiles": {"field": "profiles", "type": "str"},
-    "security_nat_rules": {"field": "security-nat-rules", "type": "str"},
-    "auth": {"field": "auth", "type": "list", "elements": "str"},
-    "related_rules": {"field": "related-rules", "type": "list", "elements": "str"},
-    "security_log_profiles": {
-        "field": "security-log-profiles",
-        "type": "list",
-        "elements": "str",
+    "dhcp_relay": {
+        "field": "dhcp-relay",
+        "type": "bool",
+        "device_default": "false",
+        "replace_only": True,
     },
-    "traffic_classes": {"field": "traffic-classes", "type": "list", "elements": "str"},
+    "internal": {
+        "field": "internal",
+        "type": "bool",
+        "device_default": "false",
+        "replace_only": True,
+    },
+    "ip_forward": {
+        "field": "ip-forward",
+        "type": "bool",
+        "device_default": "false",
+        "replace_only": True,
+    },
+    "l2_forward": {
+        "field": "l2-forward",
+        "type": "bool",
+        "device_default": "false",
+        "replace_only": True,
+    },
+    "reject": {
+        "field": "reject",
+        "type": "bool",
+        "device_default": "false",
+        "replace_only": True,
+    },
+    "snat": {"field": "snat", "type": "str"},
+    "snatpool": {"field": "snatpool", "type": "str"},
+    "profiles": {
+        "field": "profiles",
+        "type": "list",
+        "elements": "dict",
+        "part": "ltm/virtual/profiles",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "context": {"field": "context", "type": "str", "device_default": "all"},
+        },
+    },
 }
 
 

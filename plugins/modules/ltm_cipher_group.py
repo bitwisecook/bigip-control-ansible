@@ -46,6 +46,15 @@ options:
     - Allow.
     type: list
     elements: str
+  description:
+    description:
+    - Description.
+    type: str
+  ordering:
+    description:
+    - Order of the ciphers.
+    - If the task does not give it, the module does not change it. The device uses V(default) when nothing is set.
+    type: str
   require:
     description:
     - Require.
@@ -56,24 +65,6 @@ options:
     - Exclude.
     type: list
     elements: str
-  app_service:
-    description:
-    - app-service.
-    type: str
-  description:
-    description:
-    - description.
-    type: str
-  ordering:
-    description:
-    - ordering.
-    - If the task does not give it, the module does not change it. The device uses V(default) when nothing is set.
-    type: str
-  tm_partition:
-    description:
-    - tm-partition.
-    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
-    type: str
 """
 
 EXAMPLES = r"""
@@ -112,16 +103,10 @@ VERSION = 1
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
     "allow": {"field": "allow", "type": "list", "elements": "str"},
-    "require": {"field": "require", "type": "list", "elements": "str"},
-    "exclude": {"field": "exclude", "type": "list", "elements": "str"},
-    "app_service": {"field": "app-service", "type": "str"},
     "description": {"field": "description", "type": "str"},
     "ordering": {"field": "ordering", "type": "str", "device_default": "default"},
-    "tm_partition": {
-        "field": "tm-partition",
-        "type": "str",
-        "device_default": "Common",
-    },
+    "require": {"field": "require", "type": "list", "elements": "str"},
+    "exclude": {"field": "exclude", "type": "list", "elements": "str"},
 }
 
 

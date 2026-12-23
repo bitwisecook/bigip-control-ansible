@@ -45,54 +45,10 @@ options:
     description:
     - Definition.
     type: str
-  action:
-    description:
-    - action.
-    - If the task does not give it, the module does not change it. The device uses V(none) when nothing is set.
-    type: str
-  app_service:
-    description:
-    - app-service.
-    type: str
-  definition_checksum:
-    description:
-    - definition-checksum.
-    type: str
-  definition_signature:
-    description:
-    - definition-signature.
-    type: str
-  hidden:
-    description:
-    - hidden.
-    type: bool
   ignore_verification:
     description:
-    - ignore-verification.
-    type: str
-  nodelete:
-    description:
-    - nodelete.
-    type: bool
-  nowrite:
-    description:
-    - nowrite.
-    type: bool
-  tm_partition:
-    description:
-    - tm-partition.
-    type: str
-  plugin:
-    description:
-    - plugin.
-    type: str
-  public_cert:
-    description:
-    - public-cert.
-    type: str
-  signing_key:
-    description:
-    - signing-key.
+    - Signature is not checked.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
     type: str
 """
 
@@ -132,18 +88,11 @@ VERSION = 1
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
     "definition": {"field": "code", "type": "str"},
-    "action": {"field": "action", "type": "str", "device_default": "none"},
-    "app_service": {"field": "app-service", "type": "str"},
-    "definition_checksum": {"field": "definition-checksum", "type": "str"},
-    "definition_signature": {"field": "definition-signature", "type": "str"},
-    "hidden": {"field": "hidden", "type": "bool"},
-    "ignore_verification": {"field": "ignore-verification", "type": "str"},
-    "nodelete": {"field": "nodelete", "type": "bool"},
-    "nowrite": {"field": "nowrite", "type": "bool"},
-    "tm_partition": {"field": "tm-partition", "type": "str"},
-    "plugin": {"field": "plugin", "type": "str"},
-    "public_cert": {"field": "public-cert", "type": "str"},
-    "signing_key": {"field": "signing-key", "type": "str"},
+    "ignore_verification": {
+        "field": "ignore-verification",
+        "type": "str",
+        "device_default": "false",
+    },
 }
 
 

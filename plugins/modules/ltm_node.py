@@ -55,48 +55,68 @@ options:
     description:
     - Description.
     type: str
+  rate_limit:
+    description:
+    - Connection rate limit.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    type: str
+  dynamic_ratio:
+    description:
+    - Dynamic ratio.
+    - If the task does not give it, the module does not change it. The device uses V(1) when nothing is set.
+    type: int
   monitor:
     description:
     - Health monitors.
     - If the task does not give it, the module does not change it. The device uses V(default) when nothing is set.
     type: str
+  delay_timeout:
+    description:
+    - Delay timeout.
+    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
+    type: int
   ratio:
     description:
     - Ratio.
     - If the task does not give it, the module does not change it. The device uses V(1) when nothing is set.
     type: int
-  app_service:
-    description:
-    - app-service.
-    type: str
-  dynamic_ratio:
-    description:
-    - dynamic-ratio.
-    - If the task does not give it, the module does not change it. The device uses V(1) when nothing is set.
-    type: int
   logging:
     description:
-    - logging.
+    - Log of monitor actions.
     - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  tm_partition:
-    description:
-    - tm-partition.
-    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
-    type: str
-  rate_limit:
-    description:
-    - rate-limit.
-    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: str
   session:
     description:
-    - session.
+    - Session.
     - If the task does not give it, the module does not change it. The device uses V(user-enabled) when nothing is set.
     type: str
-  state_value:
+  fqdn:
     description:
-    - state.
+    - fqdn.
+    - If the task does not give it, the module does not change it. The device uses V(none) when nothing is set.
+    - Only a replacement of the object changes it.
+    type: str
+  fqdn_address_family:
+    description:
+    - fqdn-address-family.
+    - If the task does not give it, the module does not change it. The device uses V(ipv4) when nothing is set.
+    - Only a replacement of the object changes it.
+    type: str
+  fqdn_autopopulate:
+    description:
+    - fqdn-autopopulate.
+    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+    - Only a replacement of the object changes it.
+    type: str
+  fqdn_down_interval:
+    description:
+    - fqdn-down-interval.
+    - If the task does not give it, the module does not change it. The device uses V(5) when nothing is set.
+    type: int
+  fqdn_interval:
+    description:
+    - fqdn-interval.
+    - If the task does not give it, the module does not change it. The device uses V(3600) when nothing is set.
     type: str
 """
 
@@ -142,19 +162,41 @@ OPTIONS = {
         "device_default": "0",
     },
     "description": {"field": "description", "type": "str"},
-    "monitor": {"field": "monitor", "type": "str", "device_default": "default"},
-    "ratio": {"field": "ratio", "type": "int", "device_default": "1"},
-    "app_service": {"field": "app-service", "type": "str"},
+    "rate_limit": {"field": "rate-limit", "type": "str", "device_default": "disabled"},
     "dynamic_ratio": {"field": "dynamic-ratio", "type": "int", "device_default": "1"},
+    "monitor": {"field": "monitor", "type": "str", "device_default": "default"},
+    "delay_timeout": {"field": "delay-timeout", "type": "int", "device_default": "0"},
+    "ratio": {"field": "ratio", "type": "int", "device_default": "1"},
     "logging": {"field": "logging", "type": "str", "device_default": "disabled"},
-    "tm_partition": {
-        "field": "tm-partition",
-        "type": "str",
-        "device_default": "Common",
-    },
-    "rate_limit": {"field": "rate-limit", "type": "str", "device_default": "0"},
     "session": {"field": "session", "type": "str", "device_default": "user-enabled"},
-    "state_value": {"field": "state", "type": "str"},
+    "fqdn": {
+        "field": "fqdn",
+        "type": "str",
+        "device_default": "none",
+        "replace_only": True,
+    },
+    "fqdn_address_family": {
+        "field": "fqdn-address-family",
+        "type": "str",
+        "device_default": "ipv4",
+        "replace_only": True,
+    },
+    "fqdn_autopopulate": {
+        "field": "fqdn-autopopulate",
+        "type": "str",
+        "device_default": "disabled",
+        "replace_only": True,
+    },
+    "fqdn_down_interval": {
+        "field": "fqdn-down-interval",
+        "type": "int",
+        "device_default": "5",
+    },
+    "fqdn_interval": {
+        "field": "fqdn-interval",
+        "type": "str",
+        "device_default": "3600",
+    },
 }
 
 

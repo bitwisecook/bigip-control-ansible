@@ -50,9 +50,9 @@ DECLARATION = {
 }
 
 
-def previewed(test, module, inputs, exchange):
-    """The preview of a write that has no capability record, or None with the wheel of a release, which refuses it."""
-    if SYNTHETIC:
+def previewed(test, module, inputs, exchange, *, recorded=True):
+    """The preview of a write, or None if it has no capability record and the wheel of a release refuses it."""
+    if recorded or SYNTHETIC:
         result = module.run(inputs, True, exchange)
         test.assertTrue(result["changed"])
         return result
@@ -170,9 +170,9 @@ class LayersTest(unittest.TestCase):
             exchange = NetworkExchange()
             for service, field, value in (("dns", "search", []), ("ntp", "servers", ["192.0.2.2", "192.0.2.1"])):
                 inputs = params(journal, engine=service, accept_irreversible=True, **{field: value})
-                if result := previewed(self, onboarding, inputs, exchange):
-                    self.assertEqual(result["preview"]["units"][0]["footprint"], [f"device.management.{service}.{field}"])
-                    self.assertEqual(result["preview"]["differences"][0]["edit"]["value"], " ".join(value))
+                result = previewed(self, onboarding, inputs, exchange)
+                self.assertEqual(result["preview"]["units"][0]["footprint"], [f"device.management.{service}.{field}"])
+                self.assertEqual(result["preview"]["differences"][0]["edit"]["value"], " ".join(value))
             self.assertEqual(exchange.writes, [])
 
     def test_software_onboarding_previews_inactive_volume_and_checks_qualification(self):
@@ -200,7 +200,7 @@ class LayersTest(unittest.TestCase):
             exchange = SoftwareExchange()
             inputs = params(journal, engine="software", image=image, image_sha256="0123456789abcdef" * 4,
                             volume="HD1.2", accept_irreversible=True)
-            if result := previewed(self, onboarding, inputs, exchange):
+            if result := previewed(self, onboarding, inputs, exchange, recorded=False):
                 self.assertEqual(result["preview"]["units"][0]["footprint"], ["device.software.volume.HD1.2"])
             self.assertEqual(exchange.writes, [])
 
@@ -291,7 +291,7 @@ class LayersTest(unittest.TestCase):
             self.assertFalse(workload.run(retirement, True, exchange)["changed"])
             self.assertEqual(exchange.writes, ["POST", "PUT", "DELETE"])
 
-    def test_iapps_lx_lifecycle_uses_observed_state_and_the_same_capability_gate(self):
+    def test_iapps_lx_lifecycle_uses_observed_state(self):
         block_id = "9ec8ded9-3d05-4822-92df-ae6b104a1854"
         path = "/mgmt/shared/iapp/blocks/" + block_id
 
@@ -323,7 +323,8 @@ class LayersTest(unittest.TestCase):
                 inputs["iapps_lx"]["action"] = action
                 if action == "deactivate":
                     self.assertFalse(workload.run(inputs, True, exchange)["changed"])
-                elif result := previewed(self, workload, inputs, exchange):
+                else:
+                    result = previewed(self, workload, inputs, exchange)
                     self.assertEqual(result["preview"]["units"][0]["footprint"], [path])
                     self.assertNotIn("fixture-protected-input", json.dumps(result))
 
@@ -331,17 +332,17 @@ class LayersTest(unittest.TestCase):
                 "name": "new-workload", "template_id": "91f50c46-cbc2-45cc-a086-e9ef9383eb3e",
                 "generation": 9, "inputs_version": "r1", "inputs": {"password": "fixture-protected-input"},
             }}
-            if result := previewed(self, workload, inputs, exchange):
-                self.assertEqual(result["preview"]["units"][0]["footprint"], ["/mgmt/shared/iapp/blocks"])
-                self.assertNotIn("fixture-protected-input", json.dumps(result))
+            result = previewed(self, workload, inputs, exchange)
+            self.assertEqual(result["preview"]["units"][0]["footprint"], ["/mgmt/shared/iapp/blocks"])
+            self.assertNotIn("fixture-protected-input", json.dumps(result))
 
             inputs["iapps_lx"] = {"action": "update_inputs", "block_id": block_id, "input_update": {
                 "inputs_version": "r2", "inputs": {"password": "replacement-input"},
             }}
-            if result := previewed(self, workload, inputs, exchange):
-                self.assertEqual(result["preview"]["units"][0]["footprint"], [path])
-                self.assertNotIn("replacement-input", json.dumps(result))
-                self.assertNotIn("fixture-protected-input", json.dumps(result))
+            result = previewed(self, workload, inputs, exchange)
+            self.assertEqual(result["preview"]["units"][0]["footprint"], [path])
+            self.assertNotIn("replacement-input", json.dumps(result))
+            self.assertNotIn("fixture-protected-input", json.dumps(result))
 
     @unittest.skipUnless(SYNTHETIC, "requires synthetic LX fixture capability")
     def test_iapps_lx_activation_recovers_only_the_acknowledged_patch(self):
@@ -404,18 +405,18 @@ class LayersTest(unittest.TestCase):
                     self.assertEqual(still_pending.exception.result["run"], run)
                 self.assertEqual(exchange.patches, [{"state": "BINDING"}])
 
-    def test_classic_iapp_keeps_inputs_out_of_its_preview_and_stops_at_capability_gate(self):
+    def test_classic_iapp_keeps_inputs_out_of_its_preview(self):
         with tempfile.TemporaryDirectory() as journal:
             inputs = params(journal, engine="iapp", owner="payments", accept_irreversible=True,
                             iapp={"name": "/P/shop", "template": "/P/web", "generation": 5,
                                   "parameters_version": "r1",
                                   "parameters": {"variables": [{"name": "secret", "value": "private-iapp-fixture"}]}})
-            if preview := previewed(self, workload, inputs, ClassicIAppExchange(exists=False)):
-                self.assertEqual(preview["preview"]["units"][0]["footprint"], ["/P/shop.app", "/P/shop.app/shop"])
-                self.assertNotIn("private-iapp-fixture", json.dumps(preview))
-                # The library cannot check how the template stores the inputs.
-                [unchecked] = [text for text in preview["warnings"] if text.startswith("Check this change.")]
-                self.assertIn("a double quote or a backslash", unchecked)
+            preview = previewed(self, workload, inputs, ClassicIAppExchange(exists=False))
+            self.assertEqual(preview["preview"]["units"][0]["footprint"], ["/P/shop.app", "/P/shop.app/shop"])
+            self.assertNotIn("private-iapp-fixture", json.dumps(preview))
+            # The library cannot check how the template stores the inputs.
+            [unchecked] = [text for text in preview["warnings"] if text.startswith("Check this change.")]
+            self.assertIn("a double quote or a backslash", unchecked)
 
             wrong = {**inputs, "iapp": {**inputs["iapp"], "parameters": {"net__port": "private-iapp-fixture"}}}
             with self.assertRaises(host.Failure) as shape:
@@ -425,17 +426,17 @@ class LayersTest(unittest.TestCase):
 
             inputs["iapp"]["action"] = "reconfigure"
             exchange = ClassicIAppExchange()
-            if updated := previewed(self, workload, inputs, exchange):
-                self.assertNotIn("private-iapp-fixture", json.dumps(updated))
+            updated = previewed(self, workload, inputs, exchange)
+            self.assertNotIn("private-iapp-fixture", json.dumps(updated))
             self.assertEqual(exchange.writes, [])
 
             inputs["iapp"] = {"name": "/P/shop", "action": "retire"}
             exchange = ClassicIAppExchange(exists=False)
             self.assertFalse(workload.run(inputs, True, exchange)["changed"])
             exchange.exists = True
-            if preview := previewed(self, workload, inputs, exchange):
-                self.assertEqual(preview["preview"]["units"][0]["footprint"], ["/P/shop.app", "/P/shop.app/shop"])
-                self.assertNotIn("private-iapp-fixture", json.dumps(preview))
+            preview = previewed(self, workload, inputs, exchange)
+            self.assertEqual(preview["preview"]["units"][0]["footprint"], ["/P/shop.app", "/P/shop.app/shop"])
+            self.assertNotIn("private-iapp-fixture", json.dumps(preview))
             self.assertEqual(exchange.writes, [])
 
     def test_native_workload_check_apply_and_recovery_do_not_edit_the_borrowed_pool(self):
@@ -465,7 +466,7 @@ class LayersTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as journal:
             inputs = params(journal, engine="do", declaration=DECLARATION, document_version="v1",
                             accept_irreversible=True)
-            if not (result := previewed(self, onboarding, inputs, exchange)):
+            if not (result := previewed(self, onboarding, inputs, exchange, recorded=False)):
                 self.assertEqual(exchange.writes, [])
                 return
             [unit] = result["preview"]["units"]
@@ -490,7 +491,7 @@ class LayersTest(unittest.TestCase):
         self.assertIn(DO + "/inspect", exchange.reads)
         self.assertEqual(exchange.writes, [])
 
-    def test_extension_onboarding_uses_inventory_and_refuses_unqualified_changes(self):
+    def test_extension_onboarding_uses_inventory(self):
         exchange = ExtensionExchange()
         with tempfile.TemporaryDirectory() as journal:
             inputs = params(journal, engine="extension", package_name=EXTENSION_PACKAGE,
@@ -502,7 +503,8 @@ class LayersTest(unittest.TestCase):
                         inputs["package_action"] = action
                         if (action == "install") == installed:
                             self.assertFalse(onboarding.run(inputs, True, exchange)["changed"])
-                        elif result := previewed(self, onboarding, inputs, exchange):
+                        else:
+                            result = previewed(self, onboarding, inputs, exchange)
                             self.assertEqual(
                                 result["preview"]["units"][0]["footprint"], ["device.extension-packages"],
                             )
@@ -514,10 +516,10 @@ class LayersTest(unittest.TestCase):
             inputs = params(journal, engine="extension", package_name=EXTENSION_PACKAGE,
                             package_from=EXTENSION_PREDECESSOR, package_action="upgrade",
                             accept_irreversible=True)
-            if result := previewed(self, onboarding, inputs, exchange):
-                self.assertEqual(result["preview"]["units"][0]["footprint"], ["device.extension-packages"])
-                self.assertIn(EXTENSION_PREDECESSOR, json.dumps(result["preview"]))
-                self.assertIn(EXTENSION_PACKAGE, json.dumps(result["preview"]))
+            result = previewed(self, onboarding, inputs, exchange)
+            self.assertEqual(result["preview"]["units"][0]["footprint"], ["device.extension-packages"])
+            self.assertIn(EXTENSION_PREDECESSOR, json.dumps(result["preview"]))
+            self.assertIn(EXTENSION_PACKAGE, json.dumps(result["preview"]))
             exchange.blocks = [{"id": exchange.query, "name": "fixture-workload", "state": "BOUND"}]
             with self.assertRaises(host.Failure) as dependent:
                 onboarding.run(inputs, True, exchange)
@@ -534,10 +536,9 @@ class LayersTest(unittest.TestCase):
         exchange = BaselineExchange()
         with tempfile.TemporaryDirectory() as journal:
             result = previewed(self, onboarding, params(journal, engine="native", module="ltm", level="nominal"), exchange)
-        if result:
-            [unit] = result["preview"]["units"]
-            self.assertEqual(unit["key"]["kind"], "sys/provision")
-            self.assertTrue(result["preview"]["irreversible"])
+        [unit] = result["preview"]["units"]
+        self.assertEqual(unit["key"]["kind"], "sys/provision")
+        self.assertTrue(result["preview"]["irreversible"])
         self.assertIn("provisioning", exchange.reads)
         self.assertEqual(exchange.writes, [])
 

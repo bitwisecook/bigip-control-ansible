@@ -57,66 +57,6 @@ options:
         - Source address lists.
         type: list
         elements: str
-      action:
-        description:
-        - action.
-        - If the task does not give it, the module does not change it. The device uses V(none) when nothing is set.
-        type: str
-      app_service:
-        description:
-        - app-service.
-        type: str
-      description:
-        description:
-        - description.
-        type: str
-      ip_protocol:
-        description:
-        - ip-protocol.
-        type: str
-      irule:
-        description:
-        - irule.
-        type: str
-      irule_sample_rate:
-        description:
-        - irule-sample-rate.
-        - If the task does not give it, the module does not change it. The device uses V(1) when nothing is set.
-        type: int
-      log:
-        description:
-        - log.
-        - If the task does not give it, the module does not change it. The device uses V(no) when nothing is set.
-        type: str
-      place_after:
-        description:
-        - place-after.
-        type: str
-      place_before:
-        description:
-        - place-before.
-        type: str
-      rule_list:
-        description:
-        - rule-list.
-        type: str
-      schedule:
-        description:
-        - schedule.
-        type: str
-      service_policy:
-        description:
-        - service-policy.
-        type: str
-      status:
-        description:
-        - status.
-        - If the task does not give it, the module does not change it. The device uses V(enabled) when nothing is set.
-        type: str
-      virtual_server:
-        description:
-        - virtual-server.
-        type: str
       state:
         description:
         - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
@@ -126,23 +66,6 @@ options:
         - present
         - absent
         default: present
-  app_service:
-    description:
-    - app-service.
-    type: str
-  copy_from:
-    description:
-    - copy-from.
-    type: str
-  description:
-    description:
-    - description.
-    type: str
-  tm_partition:
-    description:
-    - tm-partition.
-    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
-    type: str
 """
 
 EXAMPLES = r"""
@@ -192,33 +115,7 @@ OPTIONS = {
                 "type": "list",
                 "elements": "str",
             },
-            "action": {"field": "action", "type": "str", "device_default": "none"},
-            "app_service": {"field": "app-service", "type": "str"},
-            "description": {"field": "description", "type": "str"},
-            "ip_protocol": {"field": "ip-protocol", "type": "str"},
-            "irule": {"field": "irule", "type": "str"},
-            "irule_sample_rate": {
-                "field": "irule-sample-rate",
-                "type": "int",
-                "device_default": "1",
-            },
-            "log": {"field": "log", "type": "str", "device_default": "no"},
-            "place_after": {"field": "place-after", "type": "str"},
-            "place_before": {"field": "place-before", "type": "str"},
-            "rule_list": {"field": "rule-list", "type": "str"},
-            "schedule": {"field": "schedule", "type": "str"},
-            "service_policy": {"field": "service-policy", "type": "str"},
-            "status": {"field": "status", "type": "str", "device_default": "enabled"},
-            "virtual_server": {"field": "virtual-server", "type": "str"},
         },
-    },
-    "app_service": {"field": "app-service", "type": "str"},
-    "copy_from": {"field": "copy-from", "type": "str"},
-    "description": {"field": "description", "type": "str"},
-    "tm_partition": {
-        "field": "tm-partition",
-        "type": "str",
-        "device_default": "Common",
     },
 }
 

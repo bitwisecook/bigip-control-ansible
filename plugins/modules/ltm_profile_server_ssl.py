@@ -41,6 +41,11 @@ options:
     - Accept a change that the library cannot undo, such as the delete of a pool with members. Without it, the library refuses that change.
     type: bool
     default: false
+  secret_version:
+    description:
+    - The version of the secrets that the task gives, such as C(2026-07). The task needs it with a secret.
+    - The device never shows a secret, so the module cannot compare it. It sends a secret again when the version changes, or when the journal does not show that the device got this version.
+    type: str
   cert:
     description:
     - Certificate.
@@ -73,184 +78,14 @@ options:
     description:
     - alert-timeout.
     type: str
-  allow_expired_crl:
-    description:
-    - allow-expired-crl.
-    type: str
-  app_service:
-    description:
-    - app-service.
-    type: str
-  authenticate:
-    description:
-    - authenticate.
-    type: str
-  authenticate_depth:
-    description:
-    - authenticate-depth.
-    type: int
-  authenticate_name:
-    description:
-    - authenticate-name.
-    type: str
-  bypass_on_client_cert_fail:
-    description:
-    - bypass-on-client-cert-fail.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  bypass_on_handshake_alert:
-    description:
-    - bypass-on-handshake-alert.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  ca_file:
-    description:
-    - ca-file.
-    type: str
-  cache_size:
-    description:
-    - cache-size.
-    type: int
-  cache_timeout:
-    description:
-    - cache-timeout.
-    type: int
-  crl_file:
-    description:
-    - crl-file.
-    type: str
   description:
     description:
     - description.
     type: str
-  expire_cert_response_control:
-    description:
-    - expire-cert-response-control.
-    - If the task does not give it, the module does not change it. The device uses V(drop) when nothing is set.
-    type: str
-  generic_alert:
-    description:
-    - generic-alert.
-    - If the task does not give it, the module does not change it. The device uses V(enabled) when nothing is set.
-    type: str
-  handshake_timeout:
-    description:
-    - handshake-timeout.
-    type: str
-  max_active_handshakes:
-    description:
-    - max-active-handshakes.
-    - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
-    type: str
-  mod_ssl_methods:
-    description:
-    - mod-ssl-methods.
-    type: str
-  mode:
-    description:
-    - mode.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  ocsp:
-    description:
-    - ocsp.
-    type: str
-  tm_partition:
-    description:
-    - tm-partition.
-    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
-    type: str
   passphrase:
     description:
     - passphrase.
-    type: str
-  peer_cert_mode:
-    description:
-    - peer-cert-mode.
-    - If the task does not give it, the module does not change it. The device uses V(ignore) when nothing is set.
-    type: str
-  proxy_ssl:
-    description:
-    - proxy-ssl.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  proxy_ssl_passthrough:
-    description:
-    - proxy-ssl-passthrough.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  renegotiate_period:
-    description:
-    - renegotiate-period.
-    type: str
-  renegotiate_size:
-    description:
-    - renegotiate-size.
-    type: str
-  renegotiation:
-    description:
-    - renegotiation.
-    type: str
-  retain_certificate:
-    description:
-    - retain-certificate.
-    - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
-    type: str
-  secure_renegotiation:
-    description:
-    - secure-renegotiation.
-    - If the task does not give it, the module does not change it. The device uses V(request) when nothing is set.
-    type: str
-  server_name:
-    description:
-    - server-name.
-    type: str
-  session_mirroring:
-    description:
-    - session-mirroring.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  session_ticket:
-    description:
-    - session-ticket.
-    type: str
-  sni_default:
-    description:
-    - sni-default.
-    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
-    type: str
-  sni_require:
-    description:
-    - sni-require.
-    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
-    type: str
-  ssl_forward_proxy:
-    description:
-    - ssl-forward-proxy.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  ssl_forward_proxy_bypass:
-    description:
-    - ssl-forward-proxy-bypass.
-    - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  ssl_sign_hash:
-    description:
-    - ssl-sign-hash.
-    - If the task does not give it, the module does not change it. The device uses V(any) when nothing is set.
-    type: str
-  strict_resume:
-    description:
-    - strict-resume.
-    type: str
-  unclean_shutdown:
-    description:
-    - unclean-shutdown.
-    type: str
-  untrusted_cert_response_control:
-    description:
-    - untrusted-cert-response-control.
-    - If the task does not give it, the module does not change it. The device uses V(drop) when nothing is set.
+    - The library sends it only through a connection that verifies the device, and the journal does not have it. Give O(secret_version) with it.
     type: str
 """
 
@@ -297,102 +132,8 @@ OPTIONS = {
     "ciphers": {"field": "ciphers", "type": "str"},
     "options": {"field": "options", "type": "str"},
     "alert_timeout": {"field": "alert-timeout", "type": "str"},
-    "allow_expired_crl": {"field": "allow-expired-crl", "type": "str"},
-    "app_service": {"field": "app-service", "type": "str"},
-    "authenticate": {"field": "authenticate", "type": "str"},
-    "authenticate_depth": {"field": "authenticate-depth", "type": "int"},
-    "authenticate_name": {"field": "authenticate-name", "type": "str"},
-    "bypass_on_client_cert_fail": {
-        "field": "bypass-on-client-cert-fail",
-        "type": "str",
-        "device_default": "disabled",
-    },
-    "bypass_on_handshake_alert": {
-        "field": "bypass-on-handshake-alert",
-        "type": "str",
-        "device_default": "disabled",
-    },
-    "ca_file": {"field": "ca-file", "type": "str"},
-    "cache_size": {"field": "cache-size", "type": "int"},
-    "cache_timeout": {"field": "cache-timeout", "type": "int"},
-    "crl_file": {"field": "crl-file", "type": "str"},
     "description": {"field": "description", "type": "str"},
-    "expire_cert_response_control": {
-        "field": "expire-cert-response-control",
-        "type": "str",
-        "device_default": "drop",
-    },
-    "generic_alert": {
-        "field": "generic-alert",
-        "type": "str",
-        "device_default": "enabled",
-    },
-    "handshake_timeout": {"field": "handshake-timeout", "type": "str"},
-    "max_active_handshakes": {
-        "field": "max-active-handshakes",
-        "type": "str",
-        "device_default": "0",
-    },
-    "mod_ssl_methods": {"field": "mod-ssl-methods", "type": "str"},
-    "mode": {"field": "mode", "type": "str", "device_default": "disabled"},
-    "ocsp": {"field": "ocsp", "type": "str"},
-    "tm_partition": {
-        "field": "tm-partition",
-        "type": "str",
-        "device_default": "Common",
-    },
-    "passphrase": {"field": "passphrase", "type": "str"},
-    "peer_cert_mode": {
-        "field": "peer-cert-mode",
-        "type": "str",
-        "device_default": "ignore",
-    },
-    "proxy_ssl": {"field": "proxy-ssl", "type": "str", "device_default": "disabled"},
-    "proxy_ssl_passthrough": {
-        "field": "proxy-ssl-passthrough",
-        "type": "str",
-        "device_default": "disabled",
-    },
-    "renegotiate_period": {"field": "renegotiate-period", "type": "str"},
-    "renegotiate_size": {"field": "renegotiate-size", "type": "str"},
-    "renegotiation": {"field": "renegotiation", "type": "str"},
-    "retain_certificate": {
-        "field": "retain-certificate",
-        "type": "str",
-        "device_default": "true",
-    },
-    "secure_renegotiation": {
-        "field": "secure-renegotiation",
-        "type": "str",
-        "device_default": "request",
-    },
-    "server_name": {"field": "server-name", "type": "str"},
-    "session_mirroring": {
-        "field": "session-mirroring",
-        "type": "str",
-        "device_default": "disabled",
-    },
-    "session_ticket": {"field": "session-ticket", "type": "str"},
-    "sni_default": {"field": "sni-default", "type": "str", "device_default": "false"},
-    "sni_require": {"field": "sni-require", "type": "str", "device_default": "false"},
-    "ssl_forward_proxy": {
-        "field": "ssl-forward-proxy",
-        "type": "str",
-        "device_default": "disabled",
-    },
-    "ssl_forward_proxy_bypass": {
-        "field": "ssl-forward-proxy-bypass",
-        "type": "str",
-        "device_default": "disabled",
-    },
-    "ssl_sign_hash": {"field": "ssl-sign-hash", "type": "str", "device_default": "any"},
-    "strict_resume": {"field": "strict-resume", "type": "str"},
-    "unclean_shutdown": {"field": "unclean-shutdown", "type": "str"},
-    "untrusted_cert_response_control": {
-        "field": "untrusted-cert-response-control",
-        "type": "str",
-        "device_default": "drop",
-    },
+    "passphrase": {"field": "passphrase", "type": "str", "secret": True},
 }
 
 

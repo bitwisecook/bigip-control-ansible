@@ -60,9 +60,18 @@ options:
     - Priority group activation.
     - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: int
+  allow_snat:
+    description:
+    - Allow SNAT.
+    - If the task does not give it, the module does not change it. The device uses V(yes) when nothing is set.
+    type: str
   monitor:
     description:
     - Health monitors.
+    type: str
+  autoscale_group_id:
+    description:
+    - Autoscale group ID.
     type: str
   members:
     description:
@@ -118,39 +127,6 @@ options:
         - Session.
         - If the task does not give it, the module does not change it. The device uses V(user-enabled) when nothing is set.
         type: str
-      app_service:
-        description:
-        - app-service.
-        type: str
-      dynamic_ratio:
-        description:
-        - dynamic-ratio.
-        - If the task does not give it, the module does not change it. The device uses V(1) when nothing is set.
-        type: int
-      inherit_profile:
-        description:
-        - inherit-profile.
-        - If the task does not give it, the module does not change it. The device uses V(enabled) when nothing is set.
-        type: str
-      logging:
-        description:
-        - logging.
-        - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-        type: str
-      state_value:
-        description:
-        - state.
-        type: str
-      traffic_acceleration_status:
-        description:
-        - traffic-acceleration-status.
-        - If the task does not give it, the module does not change it. The device uses V(none) when nothing is set.
-        type: str
-      profiles:
-        description:
-        - profiles.
-        type: list
-        elements: str
       state:
         description:
         - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
@@ -160,108 +136,80 @@ options:
         - present
         - absent
         default: present
-  allow_snat:
-    description:
-    - allow-snat.
-    - If the task does not give it, the module does not change it. The device uses V(yes) when nothing is set.
-    type: str
-  app_service:
-    description:
-    - app-service.
-    type: str
-  autoscale_group_id:
-    description:
-    - autoscale-group-id.
-    type: str
   gateway_failsafe_device:
     description:
-    - gateway-failsafe-device.
+    - Gateway failsafe device.
     type: str
   ignore_persisted_weight:
     description:
-    - ignore-persisted-weight.
+    - Ignore persisted weight.
     - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   ip_tos_to_client:
     description:
-    - ip-tos-to-client.
-    - If the task does not give it, the module does not change it. The device uses V(65535) when nothing is set.
+    - IP ToS to client.
+    - If the task does not give it, the module does not change it. The device uses V(pass-through) when nothing is set.
     type: str
   ip_tos_to_server:
     description:
-    - ip-tos-to-server.
-    - If the task does not give it, the module does not change it. The device uses V(65535) when nothing is set.
+    - IP ToS to server.
+    - If the task does not give it, the module does not change it. The device uses V(pass-through) when nothing is set.
     type: str
   link_qos_to_client:
     description:
-    - link-qos-to-client.
-    - If the task does not give it, the module does not change it. The device uses V(65535) when nothing is set.
+    - Link QoS to client.
+    - If the task does not give it, the module does not change it. The device uses V(pass-through) when nothing is set.
     type: str
   link_qos_to_server:
     description:
-    - link-qos-to-server.
-    - If the task does not give it, the module does not change it. The device uses V(65535) when nothing is set.
+    - Link QoS to server.
+    - If the task does not give it, the module does not change it. The device uses V(pass-through) when nothing is set.
     type: str
   min_up_members:
     description:
-    - min-up-members.
+    - Minimum up members.
     - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: int
   min_up_members_action:
     description:
-    - min-up-members-action.
+    - Minimum up members action.
     - If the task does not give it, the module does not change it. The device uses V(failover) when nothing is set.
     type: str
   min_up_members_checking:
     description:
-    - min-up-members-checking.
+    - Minimum up members checking.
     - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
-    type: str
-  tm_partition:
-    description:
-    - tm-partition.
-    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
     type: str
   queue_depth_limit:
     description:
-    - queue-depth-limit.
+    - Queue depth limit.
     - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: int
   queue_on_connection_limit:
     description:
-    - queue-on-connection-limit.
+    - Queue on connection limit.
     - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
     type: str
   queue_time_limit:
     description:
-    - queue-time-limit.
+    - Queue time limit.
     - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: int
   reselect_tries:
     description:
-    - reselect-tries.
+    - Reselect tries.
     - If the task does not give it, the module does not change it. The device uses V(0) when nothing is set.
     type: int
   service_down_action:
     description:
-    - service-down-action.
+    - Service down action.
     - If the task does not give it, the module does not change it. The device uses V(none) when nothing is set.
     type: str
   slow_ramp_time:
     description:
-    - slow-ramp-time.
+    - Slow ramp time.
     - If the task does not give it, the module does not change it. The device uses V(10) when nothing is set.
     type: int
-  traffic_acceleration_status:
-    description:
-    - traffic-acceleration-status.
-    - If the task does not give it, the module does not change it. The device uses V(none) when nothing is set.
-    type: str
-  profiles:
-    description:
-    - profiles.
-    type: list
-    elements: str
 """
 
 EXAMPLES = r"""
@@ -311,7 +259,9 @@ OPTIONS = {
         "type": "int",
         "device_default": "0",
     },
+    "allow_snat": {"field": "allow-snat", "type": "str", "device_default": "yes"},
     "monitor": {"field": "monitor", "type": "str"},
+    "autoscale_group_id": {"field": "autoscale-group-id", "type": "str"},
     "members": {
         "field": "members",
         "type": "list",
@@ -344,34 +294,8 @@ OPTIONS = {
                 "type": "str",
                 "device_default": "user-enabled",
             },
-            "app_service": {"field": "app-service", "type": "str"},
-            "dynamic_ratio": {
-                "field": "dynamic-ratio",
-                "type": "int",
-                "device_default": "1",
-            },
-            "inherit_profile": {
-                "field": "inherit-profile",
-                "type": "str",
-                "device_default": "enabled",
-            },
-            "logging": {
-                "field": "logging",
-                "type": "str",
-                "device_default": "disabled",
-            },
-            "state_value": {"field": "state", "type": "str"},
-            "traffic_acceleration_status": {
-                "field": "traffic-acceleration-status",
-                "type": "str",
-                "device_default": "none",
-            },
-            "profiles": {"field": "profiles", "type": "list", "elements": "str"},
         },
     },
-    "allow_snat": {"field": "allow-snat", "type": "str", "device_default": "yes"},
-    "app_service": {"field": "app-service", "type": "str"},
-    "autoscale_group_id": {"field": "autoscale-group-id", "type": "str"},
     "gateway_failsafe_device": {"field": "gateway-failsafe-device", "type": "str"},
     "ignore_persisted_weight": {
         "field": "ignore-persisted-weight",
@@ -381,22 +305,22 @@ OPTIONS = {
     "ip_tos_to_client": {
         "field": "ip-tos-to-client",
         "type": "str",
-        "device_default": "65535",
+        "device_default": "pass-through",
     },
     "ip_tos_to_server": {
         "field": "ip-tos-to-server",
         "type": "str",
-        "device_default": "65535",
+        "device_default": "pass-through",
     },
     "link_qos_to_client": {
         "field": "link-qos-to-client",
         "type": "str",
-        "device_default": "65535",
+        "device_default": "pass-through",
     },
     "link_qos_to_server": {
         "field": "link-qos-to-server",
         "type": "str",
-        "device_default": "65535",
+        "device_default": "pass-through",
     },
     "min_up_members": {"field": "min-up-members", "type": "int", "device_default": "0"},
     "min_up_members_action": {
@@ -408,11 +332,6 @@ OPTIONS = {
         "field": "min-up-members-checking",
         "type": "str",
         "device_default": "disabled",
-    },
-    "tm_partition": {
-        "field": "tm-partition",
-        "type": "str",
-        "device_default": "Common",
     },
     "queue_depth_limit": {
         "field": "queue-depth-limit",
@@ -440,12 +359,6 @@ OPTIONS = {
         "type": "int",
         "device_default": "10",
     },
-    "traffic_acceleration_status": {
-        "field": "traffic-acceleration-status",
-        "type": "str",
-        "device_default": "none",
-    },
-    "profiles": {"field": "profiles", "type": "list", "elements": "str"},
 }
 
 

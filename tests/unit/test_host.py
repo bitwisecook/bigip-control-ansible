@@ -8,6 +8,7 @@ import json
 import os
 import tempfile
 import unittest
+from pathlib import Path
 from typing import Any
 
 from ansible_collections.bitwisecook.bigip_control.plugins.module_utils import host
@@ -59,6 +60,52 @@ class Shell(Exchange):
             body = {"kind": "tm:util:bash:runstate",
                     "commandResult": f"{self.text}\n__bigip_shell_status={self.status}\n"}
         return Response(200, headers, json.dumps(body).encode())
+
+
+SYNTHETIC = bool(os.getenv("BIGIP_FIXTURE_CAPABILITY"))
+SECRET = "canary-passphrase"
+ENTRIES = "ltm/profile/client-ssl/cert-key-chain"
+
+
+class SslDevice(Exchange):
+    """A device with one client SSL profile. It applies the writes at the commit of the
+    transaction, and shows a passphrase only in its encrypted form."""
+
+    verifies_tls = True
+
+    def __init__(self) -> None:
+        self.profile: dict[str, Any] | None = None
+        self.staged: dict[str, Any] = {}
+        self.sent: list[str] = []
+
+    def send(self, request: Request) -> Response:
+        path = request.target.split("?", 1)[0]
+        body = json.loads(request.content or b"{}")
+        if path == "/mgmt/tm/sys/version":
+            entries = {"Version": {"description": "21.1.0.4"}, "Build": {"description": "0.0.3"}}
+            return self.reply({"entries": {"version": {"nestedStats": {"entries": entries}}}})
+        if path == "/mgmt/tm/sys/folder/~P":
+            return self.reply({"fullPath": "/P"})
+        if path.startswith("/mgmt/tm/transaction"):
+            if request.method == "PATCH":
+                self.profile = {**(self.profile or {}), **self.staged, "fullPath": "/P/web"}
+            return self.reply({"transId": 1, "state": "COMPLETED" if request.method == "PATCH" else "STARTED"})
+        if path.startswith("/mgmt/tm/ltm/profile/client-ssl"):
+            if request.method != "GET":
+                self.sent += [entry["passphrase"] for entry in body.get("certKeyChain", []) if "passphrase" in entry]
+                for entry in body.get("certKeyChain", []):
+                    entry["passphrase"] = "$M$" + str(len(self.sent))
+                self.staged = body
+                return self.reply(body)
+            if self.profile:
+                return self.reply(self.profile)
+        elif request.method != "GET":
+            return self.reply(body)
+        return self.reply({"code": 404, "message": "not found"}, 404)
+
+    @staticmethod
+    def reply(body: dict[str, Any], status: int = 200) -> Response:
+        return Response(status, (("Content-Type", "application/json"),), json.dumps(body).encode())
 
 
 def pool_fixture() -> FixtureDevice:
@@ -459,20 +506,70 @@ class KindModuleTest(unittest.TestCase):
         from ansible_collections.bitwisecook.bigip_control.plugins.modules import ltm_pool
 
         module = host.KindModule(ltm_pool.KIND, ltm_pool.VERSION, ltm_pool.OPTIONS)
-        desired, parts, absent = module.desired({
+        desired, parts, absent, secrets = module.desired({
             "load_balancing_mode": "round-robin",
             "description": None,
             "members": [{"name": WEB1, "ratio": 4, "priority_group": None, "state": "present",
-                         "state_value": "user-down"},
+                         "session": "user-disabled"},
                         {"name": WEB2, "state": "absent"}],
         })
         self.assertEqual(desired, {"load-balancing-mode": "round-robin"})
-        self.assertEqual(parts, {"ltm/pool/members": [{"name": WEB1, "ratio": 4, "state": "user-down"}]})
+        self.assertEqual(parts, {"ltm/pool/members": [{"name": WEB1, "ratio": 4, "session": "user-disabled"}]})
         self.assertEqual(absent, {"ltm/pool/members": [WEB2]})
+        self.assertEqual(secrets, {})
+        self.assertNotIn("secret_version", module.argument_spec())
         spec = module.argument_spec()
         self.assertTrue(spec["provider"]["options"]["password"]["no_log"])
         self.assertEqual(spec["members"]["elements"], "dict")
         self.assertEqual(spec["members"]["options"]["state"]["choices"], ["present", "absent"])
+
+    def test_a_secret_is_hidden_and_apart_from_the_fields(self) -> None:
+        from ansible_collections.bitwisecook.bigip_control.plugins.modules import ltm_profile_client_ssl as ssl
+
+        module = host.KindModule(ssl.KIND, ssl.VERSION, ssl.OPTIONS)
+        desired, parts, _, secrets = module.desired({
+            "ciphers": "DEFAULT",
+            "passphrase": SECRET,
+            "cert_key_chain": [{"name": "rsa", "cert": "/P/web.crt", "passphrase": SECRET, "state": "present"}],
+        })
+        self.assertEqual(desired, {"ciphers": "DEFAULT"})
+        self.assertEqual(parts, {ENTRIES: [{"name": "rsa", "cert": "/P/web.crt"}]})
+        self.assertEqual(secrets, {("passphrase",): SECRET, (ENTRIES, "rsa", "passphrase"): SECRET})
+        spec = module.argument_spec()
+        self.assertTrue(spec["passphrase"]["no_log"])
+        self.assertTrue(spec["cert_key_chain"]["options"]["passphrase"]["no_log"])
+        self.assertFalse(spec["secret_version"]["no_log"])
+
+
+class SecretTest(unittest.TestCase):
+    def converge(self, journal: str, device: SslDevice, version: str | None, check: bool = False) -> dict[str, Any]:
+        entry = {"name": "rsa", "cert": "/Common/default.crt", "key": "/Common/default.key"}
+        task = params(journal, name="/P/web", secret_version=version, accept_irreversible=True)
+        result = host.converge(task, "ltm/profile/client-ssl", {}, {ENTRIES: [entry]}, driver=device,
+                               secrets={(ENTRIES, "rsa", "passphrase"): SECRET}, check=check)
+        self.assertNotIn(SECRET, json.dumps(result))
+        return result
+
+    def test_a_secret_needs_its_version(self) -> None:
+        with tempfile.TemporaryDirectory() as journal, self.assertRaises(host.Failure) as raised:
+            self.converge(journal, SslDevice(), None)
+        self.assertIn("secret_version", raised.exception.result["msg"])
+
+    @unittest.skipUnless(SYNTHETIC, "the wheel of a release refuses a new certificate entry")
+    def test_a_secret_goes_once_for_each_version_and_stays_out_of_the_journal(self) -> None:
+        device = SslDevice()
+        with tempfile.TemporaryDirectory() as journal:
+            preview = self.converge(journal, device, "1", check=True)
+            self.assertTrue(preview["changed"])
+            self.assertIn("secret, version 1", preview["diff"]["after"])
+            self.assertEqual(device.sent, [])
+            for version, changed, sent in (("1", True, 1), ("1", False, 1), ("2", True, 2)):
+                with self.subTest(version=version, changed=changed):
+                    self.assertEqual(self.converge(journal, device, version)["changed"], changed)
+                    self.assertEqual(device.sent, [SECRET] * sent)
+            for path in Path(journal).rglob("*"):
+                if path.is_file():
+                    self.assertNotIn(SECRET.encode(), path.read_bytes())
 
 
 if __name__ == "__main__":

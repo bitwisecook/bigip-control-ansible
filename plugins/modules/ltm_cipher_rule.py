@@ -45,23 +45,14 @@ options:
     description:
     - Cipher suites.
     type: str
+  description:
+    description:
+    - Description.
+    type: str
   dh_groups:
     description:
     - Key exchange groups.
     - If the task does not give it, the module does not change it. The device uses V(DEFAULT) when nothing is set.
-    type: str
-  app_service:
-    description:
-    - app-service.
-    type: str
-  description:
-    description:
-    - description.
-    type: str
-  tm_partition:
-    description:
-    - tm-partition.
-    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
     type: str
 """
 
@@ -101,14 +92,8 @@ VERSION = 1
 #: Each option, with its catalogue field, its type and its suboptions.
 OPTIONS = {
     "cipher": {"field": "cipher", "type": "str"},
-    "dh_groups": {"field": "dh-groups", "type": "str", "device_default": "DEFAULT"},
-    "app_service": {"field": "app-service", "type": "str"},
     "description": {"field": "description", "type": "str"},
-    "tm_partition": {
-        "field": "tm-partition",
-        "type": "str",
-        "device_default": "Common",
-    },
+    "dh_groups": {"field": "dh-groups", "type": "str", "device_default": "DEFAULT"},
 }
 
 

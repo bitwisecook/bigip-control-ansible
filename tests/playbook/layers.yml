@@ -26,7 +26,6 @@
         level: nominal
       check_mode: true
       register: provision
-      failed_when: provision.failed | default(false) and (synthetic or provision.code | default('') != 'bigip.qualify.capability')
 
     - name: Preview Declarative Onboarding
       bitwisecook.bigip_control.onboarding:
@@ -56,7 +55,6 @@
         package_sha256: "061705c234ff82546df9ccc5752ce15067a8167ed781d7fb60f5cae4f9f04234"
       check_mode: true
       register: extension
-      failed_when: extension.failed | default(false) and (synthetic or extension.code | default('') != 'bigip.qualify.capability')
 
     - name: Preview the reviewed extension upgrade
       bitwisecook.bigip_control.onboarding:
@@ -68,7 +66,6 @@
         package_sha256: "061705c234ff82546df9ccc5752ce15067a8167ed781d7fb60f5cae4f9f04234"
       check_mode: true
       register: extension_upgrade
-      failed_when: extension_upgrade.failed | default(false) and (synthetic or extension_upgrade.code | default('') != 'bigip.qualify.capability')
 
     - name: Preview an application on the device
       bitwisecook.bigip_control.workload:
@@ -103,7 +100,6 @@
             variables: [{name: service, value: fixture-new-service}]
       check_mode: true
       register: reconfigured_iapp
-      failed_when: reconfigured_iapp.failed | default(false) and (synthetic or reconfigured_iapp.code | default('') != 'bigip.qualify.capability')
 
     - name: Preview classic iApp retirement
       bitwisecook.bigip_control.workload:
@@ -113,7 +109,6 @@
         iapp: {action: retire, name: /P/shop}
       check_mode: true
       register: retired_iapp
-      failed_when: retired_iapp.failed | default(false) and (synthetic or retired_iapp.code | default('') != 'bigip.qualify.capability')
 
     - name: Check the independent footprints
       ansible.builtin.assert:
@@ -123,7 +118,7 @@
           - licence.license.platform_id == 'Z100k'
           - licence.license.license_end_date is none
           - "'fixture-registration' not in (licence | to_json)"
-          - provision.changed == synthetic and provision.run is not defined
+          - provision is changed and provision.run is not defined
           - provision.preview.units[0].key.kind == 'sys/provision'
           - do_preview.changed == synthetic and do_preview.run is not defined
           - do_preview.preview.units[0].footprint == ['device.DO.License', 'device.DO.VLAN']
@@ -131,17 +126,17 @@
           - do_preview.irreversible_digest is match('^[a-p]{16}$')
           - "'remove VLAN /Common/later' in (do_preview.irreversible | join(' '))"
           - "'fixture-private-license' not in (do_preview | to_json)"
-          - extension.changed == synthetic and extension.run is not defined
+          - extension is changed and extension.run is not defined
           - extension.preview.units[0].footprint == ['device.extension-packages']
           - "'061705c234ff82546df9ccc5752ce15067a8167ed781d7fb60f5cae4f9f04234' in (extension.preview | to_json)"
-          - extension_upgrade.changed == synthetic and extension_upgrade.run is not defined
+          - extension_upgrade is changed and extension_upgrade.run is not defined
           - "'061705c234ff82546df9ccc5752ce15067a8167ed781d7fb60f5cae4f9f04234' in (extension_upgrade.preview | to_json)"
           - extension_upgrade.preview.units[0].footprint == ['device.extension-packages']
           - application is changed and application.run is not defined
           - application.preview.units[0].key.name == '/P/web'
-          - reconfigured_iapp.changed == synthetic and reconfigured_iapp.run is not defined
+          - reconfigured_iapp is changed and reconfigured_iapp.run is not defined
           - reconfigured_iapp.preview.units[0].footprint == ['/P/shop.app', '/P/shop.app/shop']
           - "'fixture-new-service' not in (reconfigured_iapp | to_json)"
-          - retired_iapp.changed == synthetic and retired_iapp.run is not defined
+          - retired_iapp is changed and retired_iapp.run is not defined
           - retired_iapp.preview.units[0].footprint == ['/P/shop.app', '/P/shop.app/shop']
           - "'private-iapp-fixture' not in (retired_iapp | to_json)"

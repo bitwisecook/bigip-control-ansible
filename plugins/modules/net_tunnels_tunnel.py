@@ -86,7 +86,6 @@ options:
   tm_partition:
     description:
     - tm-partition.
-    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
     type: str
   profile:
     description:
@@ -169,11 +168,7 @@ OPTIONS = {
     "local_address": {"field": "local-address", "type": "str"},
     "mode": {"field": "mode", "type": "str", "device_default": "bidirectional"},
     "mtu": {"field": "mtu", "type": "int", "device_default": "0"},
-    "tm_partition": {
-        "field": "tm-partition",
-        "type": "str",
-        "device_default": "Common",
-    },
+    "tm_partition": {"field": "tm-partition", "type": "str"},
     "profile": {"field": "profile", "type": "str"},
     "remote_address": {"field": "remote-address", "type": "str"},
     "secondary_address": {"field": "secondary-address", "type": "str"},

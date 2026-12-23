@@ -58,29 +58,6 @@ options:
     description:
     - Caption.
     type: str
-  app_service:
-    description:
-    - app-service.
-    type: str
-  macros:
-    description:
-    - macros.
-    type: str
-  max_macro_loop_count:
-    description:
-    - max-macro-loop-count.
-    - If the task does not give it, the module does not change it. The device uses V(1) when nothing is set.
-    type: int
-  tm_partition:
-    description:
-    - tm-partition.
-    - If the task does not give it, the module does not change it. The device uses V(Common) when nothing is set.
-    type: str
-  type:
-    description:
-    - type.
-    - If the task does not give it, the module does not change it. The device uses V(access-policy) when nothing is set.
-    type: str
 """
 
 EXAMPLES = r"""
@@ -122,19 +99,6 @@ OPTIONS = {
     "start_item": {"field": "start-item", "type": "str"},
     "default_ending": {"field": "default-ending", "type": "str"},
     "caption": {"field": "caption", "type": "str"},
-    "app_service": {"field": "app-service", "type": "str"},
-    "macros": {"field": "macros", "type": "str"},
-    "max_macro_loop_count": {
-        "field": "max-macro-loop-count",
-        "type": "int",
-        "device_default": "1",
-    },
-    "tm_partition": {
-        "field": "tm-partition",
-        "type": "str",
-        "device_default": "Common",
-    },
-    "type": {"field": "type", "type": "str", "device_default": "access-policy"},
 }
 
 
