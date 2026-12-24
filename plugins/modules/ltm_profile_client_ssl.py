@@ -366,7 +366,7 @@ options:
         description:
         - usage.
         - If the task does not give it, the module does not change it. The device uses V(SERVER) when nothing is set.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       state:
         description:

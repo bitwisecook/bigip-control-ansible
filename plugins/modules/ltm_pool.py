@@ -91,7 +91,7 @@ options:
       address:
         description:
         - Address.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       connection_limit:
         description:
@@ -126,6 +126,18 @@ options:
         description:
         - Session.
         - If the task does not give it, the module does not change it. The device uses V(user-enabled) when nothing is set.
+        type: str
+      fqdn:
+        description:
+        - fqdn.
+        - If the task does not give it, the module does not change it. The device uses V(none) when nothing is set.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      fqdn_autopopulate:
+        description:
+        - fqdn-autopopulate.
+        - If the task does not give it, the module does not change it. The device uses V(disabled) when nothing is set.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       state:
         description:
@@ -293,6 +305,18 @@ OPTIONS = {
                 "field": "session",
                 "type": "str",
                 "device_default": "user-enabled",
+            },
+            "fqdn": {
+                "field": "fqdn",
+                "type": "str",
+                "device_default": "none",
+                "replace_only": True,
+            },
+            "fqdn_autopopulate": {
+                "field": "fqdn-autopopulate",
+                "type": "str",
+                "device_default": "disabled",
+                "replace_only": True,
             },
         },
     },

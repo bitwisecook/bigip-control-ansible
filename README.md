@@ -29,11 +29,14 @@ An Ansible collection for BIG-IP, on the Python binding of
 The library sends a write only if a check on a real device qualified it, for the
 same version and build. The records of this SDK revision are for BIG-IP 21.1.0.4
 build 0.0.3. Without a record the preview has the code `bigip.qualify.capability`,
-and nothing is sent. A task fails then, also in check mode, and its result has the preview.
+and nothing is sent. A task fails then, and its result has the preview.
+Check mode fails too, except for a software installation: it can miss that the
+version of the device has no record. The task itself then fails and sends nothing.
 
 With a record:
 
-- `onboarding`: `native` (modules), `dns`, `ntp` and `extension`
+- `onboarding`: `native` (modules), `dns`, `ntp`, `extension` and `software`
+- the push of `config_sync` to a device group
 - `workload`: `native` for the object kinds of the list, `iapp` and `iapps_lx`
 - LTM: nodes, pools and members, HTTP and TCP monitors, HTTP and SSL profiles,
   virtual servers and their profiles, iRules, policies and cipher rules
@@ -44,8 +47,7 @@ With a record:
 
 Without a record, so refused for now:
 
-- `onboarding`: `software` and `do`
-- the push of `config_sync` to a device group
+- `onboarding`: `do`
 - a certificate entry and a passphrase of an SSL profile
 - a new firewall policy, external data groups and cipher groups
 
@@ -210,7 +212,7 @@ The onboarding module previews installation into an inactive boot volume.
 Set `engine: software`, `image` to an ISO that is already staged on the device,
 `image_sha256` to the reviewed SHA-256, and `volume` to the inactive location.
 Keep the same inputs and journal when recovering the operation. Live submission
-requires a capability record for the device build. Booting the target volume is
+requires a capability record for the exact device build. Booting the target volume is
 a separate operation.
 
 ## Device extension packages

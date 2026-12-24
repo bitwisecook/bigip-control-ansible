@@ -175,34 +175,44 @@ class LayersTest(unittest.TestCase):
                 self.assertEqual(result["preview"]["differences"][0]["edit"]["value"], " ".join(value))
             self.assertEqual(exchange.writes, [])
 
-    def test_software_onboarding_previews_inactive_volume_and_checks_qualification(self):
+    def test_software_onboarding_previews_an_inactive_volume_and_needs_a_record_of_the_build(self):
         image = "BIGIP-21.1.0.4.0.0.3.iso"
 
         class SoftwareExchange(BaselineExchange):
             def send(self, request):
+                if (request.method, request.target) == ("GET", "/mgmt/tm/sys/version"):
+                    version = {"Version": {"description": self.running}, "Build": {"description": "0.0.3"}}
+                    return self.reply({"entries": {"local": {"nestedStats": {"entries": version}}}})
                 if (request.method, request.target) != ("POST", "/mgmt/tm/util/bash"):
                     return super().send(request)
                 arguments = json.loads(request.content)["utilCmdArgs"]
                 if "show sys version" in arguments:
-                    output = "Sys::Version\nMain Package\n  Version  21.1.0.4\n  Build    0.0.3\n"
+                    output = f"Sys::Version\nMain Package\n  Version  {self.running}\n  Build    0.0.3\n"
                 elif "list /sys software image" in arguments:
                     output = f"sys software image {image} {{\n build 0.0.3\n product BIG-IP\n verified yes\n version 21.1.0.4\n}}\n"
                 elif "show /sys software status field-fmt" in arguments:
                     output = (
-                        "sys software status HD1.1 {\n active yes\n build 0.0.3\n product BIG-IP\n status complete\n version 21.1.0.4\n volume HD1.1\n}\n"
+                        f"sys software status HD1.1 {{\n active yes\n build 0.0.3\n product BIG-IP\n status complete\n version {self.running}\n volume HD1.1\n}}\n"
                         "sys software status HD1.2 {\n active no\n build none\n product none\n status complete\n version none\n volume HD1.2\n}\n"
                     )
                 else:
                     return super().send(request)
                 return self.reply({"kind": "tm:util:bash:runstate", "commandResult": output + "\n__bigip_shell_status=0\n"})
 
-        with tempfile.TemporaryDirectory() as journal:
-            exchange = SoftwareExchange()
-            inputs = params(journal, engine="software", image=image, image_sha256="0123456789abcdef" * 4,
-                            volume="HD1.2", accept_irreversible=True)
-            if result := previewed(self, onboarding, inputs, exchange, recorded=False):
-                self.assertEqual(result["preview"]["units"][0]["footprint"], ["device.software.volume.HD1.2"])
-            self.assertEqual(exchange.writes, [])
+        for running in ("21.1.0.4", "99.1.0"):
+            with self.subTest(running=running), tempfile.TemporaryDirectory() as journal:
+                exchange = SoftwareExchange()
+                exchange.running = running
+                inputs = params(journal, engine="software", image=image, image_sha256="0123456789abcdef" * 4,
+                                volume="HD1.2", accept_irreversible=True)
+                if running == "21.1.0.4":
+                    result = previewed(self, onboarding, inputs, exchange)
+                    self.assertEqual(result["preview"]["units"][0]["footprint"], ["device.software.volume.HD1.2"])
+                else:  # A record is for one version and build. The library reads them at the commit.
+                    with self.assertRaises(host.Failure) as refused:
+                        onboarding.run(inputs, False, exchange)
+                    self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
+                self.assertEqual(exchange.writes, [])
 
     def test_license_status_uses_the_protected_baseline_read(self):
         with tempfile.TemporaryDirectory() as journal:
@@ -344,7 +354,6 @@ class LayersTest(unittest.TestCase):
             self.assertNotIn("replacement-input", json.dumps(result))
             self.assertNotIn("fixture-protected-input", json.dumps(result))
 
-    @unittest.skipUnless(SYNTHETIC, "requires synthetic LX fixture capability")
     def test_iapps_lx_activation_recovers_only_the_acknowledged_patch(self):
         block_id = "9ec8ded9-3d05-4822-92df-ae6b104a1854"
         path = "/mgmt/shared/iapp/blocks/" + block_id
@@ -363,7 +372,7 @@ class LayersTest(unittest.TestCase):
                     result = {"id": block_id, "name": "shop", "state": self.state,
                               "generation": 9 if self.state == "UNBOUND" else 10}
                 elif endpoint == ("GET", "/mgmt/tm/sys/version"):
-                    entries = {"Version": {"description": "21.1.0.4"}, "Build": {"description": "0.0.987"}}
+                    entries = {"Version": {"description": "21.1.0.4"}, "Build": {"description": "0.0.3"}}
                     result = {"entries": {"version": {"nestedStats": {"entries": entries}}}}
                 elif endpoint == ("PATCH", path):
                     self.patches.append(json.loads(request.content))

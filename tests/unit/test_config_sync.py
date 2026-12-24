@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: MIT
 
-import os
 import tempfile
 import unittest
 
@@ -29,7 +28,7 @@ class ConfigSyncApplyTest(unittest.TestCase):
             with adaptor:
                 self.assertEqual(device.authority, "a")
 
-    def test_check_mode_blocks_a_peer_revision_and_apply_requires_qualification(self):
+    def test_check_mode_blocks_a_peer_revision_and_apply_needs_a_record_of_the_build(self):
         with tempfile.TemporaryDirectory() as journal:
             lab = Lab(peer_revision={**PREVIOUS, "originator": B})
             blocked = config_sync.run(task(journal), True, lab.endpoints())
@@ -54,7 +53,6 @@ class ConfigSyncApplyTest(unittest.TestCase):
             self.assertEqual(initial["sync"]["state"], "satisfied")
             self.assertEqual(lab.sends, 0)
 
-    @unittest.skipUnless(os.getenv("BIGIP_FIXTURE_CAPABILITY"), "requires private fixture capability")
     def test_a_push_with_a_lost_reply_is_a_change(self):
         with tempfile.TemporaryDirectory() as journal:
             lab = Lab(build="21.1.0.4")
@@ -65,7 +63,6 @@ class ConfigSyncApplyTest(unittest.TestCase):
             self.assertFalse(config_sync.run(task(journal), False, lab.endpoints())["changed"])
             self.assertEqual(lab.sends, 1)
 
-    @unittest.skipUnless(os.getenv("BIGIP_FIXTURE_CAPABILITY"), "requires private fixture capability")
     def test_recovers_a_lost_reply_without_a_second_push(self):
         with tempfile.TemporaryDirectory() as journal:
             lab = Lab(build="21.1.0.4")

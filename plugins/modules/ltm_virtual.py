@@ -252,6 +252,26 @@ options:
     description:
     - snatpool. Legacy SNAT pool name. See the source address translation group.
     type: str
+  policies:
+    description:
+    - policies.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
   profiles:
     description:
     - profiles. Profiles associated with the virtual. REST can return these as a subcollection reference.
@@ -435,6 +455,15 @@ OPTIONS = {
     },
     "snat": {"field": "snat", "type": "str"},
     "snatpool": {"field": "snatpool", "type": "str"},
+    "policies": {
+        "field": "policies",
+        "type": "list",
+        "elements": "dict",
+        "part": "ltm/virtual/policies",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+        },
+    },
     "profiles": {
         "field": "profiles",
         "type": "list",

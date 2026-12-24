@@ -206,18 +206,18 @@ options:
       protocol:
         description:
         - Protocol.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       name_value:
         description:
         - URL.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       type:
         description:
         - Type.
         - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       method:
         description:
@@ -270,19 +270,19 @@ options:
       name_value:
         description:
         - Parameter name.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       type:
         description:
         - Type.
         - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       level:
         description:
         - Parameter level.
         - If the task does not give it, the module does not change it. The device uses V(global) when nothing is set.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       value_type:
         description:
@@ -350,13 +350,13 @@ options:
       name_value:
         description:
         - Header name.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       type:
         description:
         - Type.
         - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       mandatory:
         description:
@@ -424,13 +424,13 @@ options:
       name_value:
         description:
         - Cookie name.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       type:
         description:
         - Type.
         - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       enforcement_type:
         description:
@@ -490,13 +490,13 @@ options:
       name_value:
         description:
         - File type.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       type:
         description:
         - Type.
         - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       allowed:
         description:
@@ -571,7 +571,7 @@ options:
       name_value:
         description:
         - Method.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       act_as_method:
         description:
@@ -601,7 +601,7 @@ options:
       signature_set:
         description:
         - Signature set.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       alarm:
         description:
@@ -641,7 +641,7 @@ options:
       name_value:
         description:
         - Host name.
-        - Only a replacement of the object changes it.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: str
       include_subdomains:
         description:
