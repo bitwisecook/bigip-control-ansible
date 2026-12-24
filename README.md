@@ -30,8 +30,8 @@ The library sends a write only if a check on a real device qualified it, for the
 same version and build. The records of this SDK revision are for BIG-IP 21.1.0.4
 build 0.0.3. Without a record the preview has the code `bigip.qualify.capability`,
 and nothing is sent. A task fails then, and its result has the preview.
-Check mode fails too, except for a software installation: it can miss that the
-version of the device has no record. The task itself then fails and sends nothing.
+Check mode fails too. If it cannot read the version of the device, only the task itself
+finds a missing record. It then fails and sends nothing.
 
 With a record:
 
@@ -40,6 +40,8 @@ With a record:
 - `workload`: `native` for the object kinds of the list, `iapp` and `iapps_lx`
 - LTM: nodes, pools and members, HTTP and TCP monitors, HTTP and SSL profiles,
   virtual servers and their profiles, iRules, policies and cipher rules
+- in a workload document also: the LTM policies of a virtual server, the rules of an LTM
+  policy, and the records of an internal data group
 - DNS iRules, the entries of a DNS server, of an A pool and of an A wide IP, tunnels
   and ZoneRunner objects
 - a change, but no create, of an access profile, an access policy or its items, and
@@ -50,6 +52,7 @@ Without a record, so refused for now:
 - `onboarding`: `do`
 - a certificate entry and a passphrase of an SSL profile
 - a new firewall policy, external data groups and cipher groups
+- the removal of the data of a data group record. A record without data can get data
 
 `catalogue/capabilities.toml` of the SDK has the full list.
 
@@ -374,6 +377,33 @@ Supply `block_id` and an `input_update` mapping with `inputs_version` and
 `inputs`. The input map must include every input ID. A bound workload can
 restart during its update. Use a new immutable version when inputs change.
 
+## WAF policies on a pair
+
+**Known limit:** if the device group of the pair has `asm-sync` enabled, do not use
+the module `asm_policy` or a workload to change a WAF policy that serves traffic.
+The task reports success, but the change is lost on the second unit without a warning.
+
+The library changes such a policy through a copy, and the LTM policy then names the
+copy. The run ends as committed, and both units read back correctly. Some seconds later
+BIG-IP replaces the WAF configuration of the second unit, and the copy there gets the
+values of a new policy: it blocks, with learning on. After a failover, that unit can
+block requests that your policy permits. The preview and check mode do not show this.
+
+`asm-sync` is disabled by default. This command shows the value for each device group:
+
+```text
+tmsh list cm device-group asm-sync
+```
+
+With `asm-sync` disabled, the lab changed the policy on both units with one workload
+stage, and each unit served the new policy after a failover. A later SDK version will
+refuse the change if `asm-sync` is enabled.
+
+The rule of the LTM policy names the copy after each such change, on a single device too.
+If a workload document sets the `actions` of that rule, write the new name there before
+you apply the document again. With the old name, traffic goes back to the old WAF policy.
+The preview shows this change of `actions`, but does not stop it.
+
 ## External data groups
 
 BIG-IP takes the file of an external data group only when it creates the group. The
@@ -407,8 +437,13 @@ The device also has a field `state` on a pool member, to force it offline. The
 module has no option for it, because the library cannot read it back. The option
 `session` with `user-disabled` stops new sessions to a member.
 
-The library refuses to delete an object that it cannot restore, such as a pool
-with members. Set `accept_irreversible: true` on the task to accept that.
+The library refuses to delete an object that it cannot restore, such as a client SSL
+profile with its own certificate. Set `accept_irreversible: true` on the task to accept
+that. It can restore a pool with its members and a virtual server with its profiles.
+
+Give the port of a new pool member as a number. The library refuses a name that BIG-IP
+would write in another form, and its message has the name to use. The same holds for the
+address of a data group record in a workload document: give its prefix length.
 
 **Older SDK revisions reset settings of pool members.** With an SDK up to `449e3626`,
 a change of an existing pool member over REST reset `description`, `priorityGroup`,

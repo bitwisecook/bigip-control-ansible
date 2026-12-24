@@ -4,7 +4,7 @@
 """The catalogue of the generated modules."""
 
 #: The digest of the catalogue that the modules come from.
-CATALOGUE = "sha256:be1035b3ae82f8798a42d768a7e4bd6fb903dae9580c4df1d9d03f6641c77b51"
+CATALOGUE = "sha256:f7506bdae6115f16bdf1f17d553864a713d6e374585165810ac9cf42480f261e"
 
 #: The kind of each module.
 MODULES = {

@@ -208,10 +208,11 @@ class LayersTest(unittest.TestCase):
                 if running == "21.1.0.4":
                     result = previewed(self, onboarding, inputs, exchange)
                     self.assertEqual(result["preview"]["units"][0]["footprint"], ["device.software.volume.HD1.2"])
-                else:  # A record is for one version and build. The library reads them at the commit.
-                    with self.assertRaises(host.Failure) as refused:
-                        onboarding.run(inputs, False, exchange)
-                    self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
+                else:  # A record is for one version and build. The preview reads them too.
+                    for check in (True, False):
+                        with self.assertRaises(host.Failure) as refused:
+                            onboarding.run(inputs, check, exchange)
+                        self.assertEqual(refused.exception.result["code"], "bigip.qualify.capability")
                 self.assertEqual(exchange.writes, [])
 
     def test_license_status_uses_the_protected_baseline_read(self):

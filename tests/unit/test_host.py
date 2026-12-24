@@ -77,8 +77,10 @@ class SslDevice(Exchange):
         self.profile: dict[str, Any] | None = None
         self.staged: dict[str, Any] = {}
         self.sent: list[str] = []
+        self.writes = 0
 
     def send(self, request: Request) -> Response:
+        self.writes += request.method != "GET"
         path = request.target.split("?", 1)[0]
         body = json.loads(request.content or b"{}")
         if path == "/mgmt/tm/sys/version":
@@ -256,18 +258,25 @@ class WriteTest(unittest.TestCase):
         after = json.loads(result["diff"]["after"])
         self.assertEqual(after["gtm/wideip/a/pools"], {"/P/answers": "added"})
 
-    def test_a_pool_with_members_is_deleted_only_with_the_acceptance(self) -> None:
+    def test_a_pool_with_members_is_deleted_without_an_acceptance(self) -> None:
+        # The library can create the pool again with its members.
         device = pool_fixture()
         with tempfile.TemporaryDirectory() as journal:
-            with self.assertRaises(host.Failure) as refused:
-                host.converge(params(journal, name=POOL, state="absent"), "ltm/pool", {}, {},
-                              check=False, driver=device)
-            self.assertEqual(refused.exception.result["code"], "bigip.qualify.irreversible")
-            self.assertEqual(device.commits, 0)
-            done = host.converge(params(journal, name=POOL, state="absent", accept_irreversible=True),
-                                 "ltm/pool", {}, {}, check=False, driver=device)
+            done = host.converge(params(journal, name=POOL, state="absent"), "ltm/pool", {}, {},
+                                 check=False, driver=device)
         self.assertTrue(done["changed"])
+        self.assertEqual(done["preview"]["irreversible"], [])
         self.assertEqual(device.commits, 1)
+
+    def test_a_profile_with_a_certificate_is_deleted_only_with_the_acceptance(self) -> None:
+        device = SslDevice()
+        device.profile = {"fullPath": "/P/web", "certKeyChain": [
+            {"name": "rsa", "cert": "/Common/default.crt", "key": "/Common/default.key", "passphrase": "$M$1"}]}
+        with tempfile.TemporaryDirectory() as journal, self.assertRaises(host.Failure) as refused:
+            host.converge(params(journal, name="/P/web", state="absent"), "ltm/profile/client-ssl", {}, {},
+                          check=False, driver=device)
+        self.assertEqual(refused.exception.result["code"], "bigip.qualify.irreversible")
+        self.assertEqual(device.writes, 0)
 
     def test_the_zone_kinds_go_through_the_shell(self) -> None:
         device = Shell("")

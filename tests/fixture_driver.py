@@ -57,6 +57,8 @@ class BaselineExchange(Exchange):
                 output = "Sys::mcpd State:\nRunning Phase    running\n"
             elif "show /sys ready field-fmt" in arguments:
                 output = "sys bigip-ready {\n provision-ready yes\n}\n"
+            elif "show sys version" in arguments:
+                output = "Sys::Version\nMain Package\n  Version  21.1.0.4\n  Build    0.0.3\n"
             else:
                 self.writes.append(request.target)
                 self.fail("unexpected shell command", request)
