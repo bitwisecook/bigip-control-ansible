@@ -124,20 +124,26 @@ options:
 """
 
 EXAMPLES = r"""
+# This task makes the objects of one document and records their owner.
 - name: Deploy a pool owned by the checkout workload
   bitwisecook.bigip_control.workload:
     provider: "{{ bigip }}"
     document: |
+      # This is the version of the document format.
       version: 1
       application: checkout
+      # Only a workload with the same owner can change these objects later.
       owner: payments
       components:
         backend:
           kind: ltm/pool
+          # The placement below gives this role a device.
           role: primary
           name: /Common/checkout-backend
+          # These are the settings of the pool.
           spec:
             load-balancing-mode: ratio-member
+    # This play has one device, and its name here is `device`.
     placement:
       primary: device
 """

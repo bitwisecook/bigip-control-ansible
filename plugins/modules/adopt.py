@@ -60,12 +60,16 @@ notes:
 """
 
 EXAMPLES = r"""
+# This task claims a pool that is already on the device. It changes no field of the pool.
 - name: Import the shop pool
   bitwisecook.bigip_control.adopt:
     kind: ltm/pool
     names: [/Common/shop]
+    # Later tasks of this owner can change only these fields.
     managed: [members, load-balancing-mode]
+    # The journal keeps this reference with the claim.
     approval: CHG-1042
+    # The claim is for this owner.
     provider: "{{ bigip | combine({'owner': 'shop'}) }}"
 """
 
@@ -129,7 +133,7 @@ def run(params, check, driver=None):
             if claim is not None and claim.owner != owner:
                 raise Failure(f"{key.kind} {key.name} is owned by {claim.owner}, not {owner}.",
                               code="bigip.ownership.other")
-            observation = view.get(key)
+            observation = view.observation(key)
             if observation is None or observation.presence != "present":
                 raise Failure(f"{key.kind} {key.name} is not present, so it cannot be adopted.",
                               code="bigip.adopt.absent")

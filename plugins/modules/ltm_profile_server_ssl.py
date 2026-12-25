@@ -70,9 +70,44 @@ options:
     description:
     - Ciphers.
     type: str
+  authenticate:
+    description:
+    - Frequency of server authentication.
+    type: str
   options:
     description:
     - Options.
+    type: str
+  authenticate_depth:
+    description:
+    - Certificate chain depth.
+    type: int
+  authenticate_name:
+    description:
+    - Name in the certificate of the server.
+    type: str
+  ca_file:
+    description:
+    - Trusted certificate authorities.
+    type: str
+  expire_cert_response_control:
+    description:
+    - Expired server certificate.
+    - If the task does not give it, the module does not change it. The device uses V(drop) when nothing is set.
+    type: str
+  peer_cert_mode:
+    description:
+    - Server certificate.
+    - If the task does not give it, the module does not change it. The device uses V(ignore) when nothing is set.
+    type: str
+  server_name:
+    description:
+    - Server name.
+    type: str
+  untrusted_cert_response_control:
+    description:
+    - Untrusted server certificate.
+    - If the task does not give it, the module does not change it. The device uses V(drop) when nothing is set.
     type: str
   alert_timeout:
     description:
@@ -130,7 +165,27 @@ OPTIONS = {
     "key": {"field": "key", "type": "str"},
     "chain": {"field": "chain", "type": "str"},
     "ciphers": {"field": "ciphers", "type": "str"},
+    "authenticate": {"field": "authenticate", "type": "str"},
     "options": {"field": "options", "type": "str"},
+    "authenticate_depth": {"field": "authenticate-depth", "type": "int"},
+    "authenticate_name": {"field": "authenticate-name", "type": "str"},
+    "ca_file": {"field": "ca-file", "type": "str"},
+    "expire_cert_response_control": {
+        "field": "expire-cert-response-control",
+        "type": "str",
+        "device_default": "drop",
+    },
+    "peer_cert_mode": {
+        "field": "peer-cert-mode",
+        "type": "str",
+        "device_default": "ignore",
+    },
+    "server_name": {"field": "server-name", "type": "str"},
+    "untrusted_cert_response_control": {
+        "field": "untrusted-cert-response-control",
+        "type": "str",
+        "device_default": "drop",
+    },
     "alert_timeout": {"field": "alert-timeout", "type": "str"},
     "description": {"field": "description", "type": "str"},
     "passphrase": {"field": "passphrase", "type": "str", "secret": True},

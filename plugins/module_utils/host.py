@@ -10,6 +10,7 @@ and the next task with the same play, host and name gets the outcome of that run
 from __future__ import annotations
 
 import base64
+import functools
 import hashlib
 import itertools
 import importlib
@@ -619,7 +620,7 @@ def converge(
         earlier = settle(adaptor, tasks, task, change_timeout, check=check)
         key = device.key(kind, params["name"])
 
-        before = device.load(keys=[key], timeout=timeout).get(key)
+        before = device.load(keys=[key], timeout=timeout).observation(key)
         present = before is not None and before.presence == "present"
         if before is not None and before.presence == "unknown":
             raise Failure(f"The account does not see whether {kind} {params['name']} exists. "
@@ -630,8 +631,22 @@ def converge(
             if earlier:
                 result["earlier"] = earlier
             return result
+        if params.get("state", "present") == "absent":
+            refuse_delete_with_copy(device, kind, params["name"], timeout)
         existing = {(part.key.kind, part.key.name or name)
                     for name, part in before.parts.items()} if present else set()
+        if present:
+            refuse_entries_of_copy(device, kind, params["name"], {
+                (part_kind, name) for part_kind, names in absent.items() for name in names} - existing, timeout)
+        # The device has the copy of a profile in its place: the task means the copy.
+        attached = {(part_kind, name): copy
+                    for part_kind, names in [*absent.items(), *((k, [e["name"] for e in v]) for k, v in parts.items())]
+                    for name in names if (copy := copy_of(part_kind, name, existing))}
+        if attached:
+            parts = {part_kind: [{**entry, "name": attached.get((part_kind, entry["name"]), entry["name"])}
+                                 for entry in entries] for part_kind, entries in parts.items()}
+            absent = {part_kind: [attached.get((part_kind, name), name) for name in names]
+                      for part_kind, names in absent.items()}
 
         def edits(tx: Any) -> None:
             if params.get("state", "present") == "absent":
@@ -643,7 +658,7 @@ def converge(
             for part_kind, entries in parts.items():
                 field = part_kind.rsplit("/", 1)[-1]
                 for entry in entries:
-                    fields = {k: v for k, v in entry.items() if k != "name"}
+                    fields = {"name" if k == NAME_FIELD else k: v for k, v in entry.items() if k != "name"}
                     if (part_kind, entry["name"]) in existing:
                         for name, value in fields.items():
                             if value is None:
@@ -670,6 +685,9 @@ def converge(
             "diff": diff(before, preview),
         }
         show_preview(preview, result)
+        for (_part, name), copy in sorted(attached.items()):
+            result.setdefault("warnings", []).append(
+                f"{params['name']} has {copy}, the copy of {name} that traffic uses. The task applies to the copy.")
         if earlier:
             result["earlier"] = earlier
         if preview.blockers:
@@ -686,7 +704,7 @@ def converge(
         if params.get("accept_irreversible"):
             tx.accept_irreversible()
         execute(tx, tasks, task, change_timeout, result)
-        after = device.load(keys=[key], timeout=timeout).get(key)
+        after = device.load(keys=[key], timeout=timeout).observation(key)
         if after is not None and after.presence == "present":
             result["object"] = fields_of(after)
         return result
@@ -695,6 +713,106 @@ def converge(
     except TimeoutError as error:
         raise Failure(f"The device did not answer within {timeout:g} seconds.",
                       code="bigip.task.timeout") from error
+
+
+#: The rule of the library for the names of secret fields (crates/call/src/secret.rs), in the
+#: letters that REST, tmsh and the modules have in common.
+SECRET_ENDINGS = ("password", "passwd", "passphrase", "secret", "hmac", "privatekey", "sharedkey")
+SECRET_NAMES = frozenset((
+    "accesskey", "apiauthkey", "apikey", "authkey", "awssecretkey", "bindpw", "clientjwekey",
+    "clientsidekey", "communityname", "controlkey", "cookiekey", "customerkey", "encryptionkey",
+    "encryptkey", "hpkekey", "jwtrefreshtokenenckey", "masterkey", "mdmtoken", "restrictedkey",
+    "snmpcommunity", "symunitkey", "token", "trapcommunity"))
+HIDDEN = "(hidden)"
+#: A tmsh property at the start of a line or of a block, with its value.
+TMSH_PROPERTY = re.compile(r'(?m)(^[ \t]*|\{[ \t]+)([a-z][a-z0-9-]*)([ \t]+)("(?:\\.|[^"\\])*"|[^\s{}]+)')
+
+
+def is_secret_field(where: str, field: str) -> bool:
+    """Whether the field is a secret. ``where`` is the REST path or the tmsh component."""
+    name = field.replace("-", "").replace("_", "").lower()
+    if name == "community":
+        return "snmp" in where
+    if name == "key":
+        return "dynad" in where
+    if name in ("registrationkey", "addonkeys"):
+        return "license" in where
+    name = name.removesuffix("encrypted")
+    return name in SECRET_NAMES or name.endswith(SECRET_ENDINGS)
+
+
+def hide_secrets(where: str, value: Any) -> Any:
+    """The JSON of a device without the values of its secret fields."""
+    if isinstance(value, list):
+        return [hide_secrets(where, item) for item in value]
+    if not isinstance(value, dict):
+        return value
+    return {name: HIDDEN if is_secret_field(where, name) and item not in (None, "", "none")
+            else hide_secrets(where, item) for name, item in value.items()}
+
+
+def hide_tmsh_secrets(component: str, text: str) -> str:
+    """The text of tmsh without the values of its secret properties. Each object starts at
+    the start of a line, and its first line says what it is."""
+    def hide(where: str, match: re.Match[str]) -> str:
+        start, name, space, value = match.groups()
+        if value in ('""', "none") or not is_secret_field(where, name):
+            return match.group(0)
+        return f"{start}{name}{space}{HIDDEN}"
+
+    objects = re.split(r"(?m)^(?=[^\s}])", text)
+    return "".join(TMSH_PROPERTY.sub(functools.partial(hide, f"{component} {one.partition(chr(10))[0]}"), one)
+                   for one in objects)
+
+
+#: The key of an entry for the catalogue field ``name``, because ``name`` is the entry itself.
+#: A WAF URL is such an entry: ``https:/login`` has the field ``name`` with ``/login``.
+NAME_FIELD = "name-value"
+
+
+def copy_of(part_kind: str, name: str, existing: set[tuple[str, str]]) -> str | None:
+    """The copy of an Access profile that a virtual server has in place of the profile
+    ``name``, or None. The library gives a copy the name of its original and a digest."""
+    if part_kind != "ltm/virtual/profiles" or (part_kind, name) in existing:
+        return None
+    copies = [one for kind, one in existing
+              if kind == part_kind and re.fullmatch(re.escape(name) + "_g[0-9a-fA-F]{12}", one)]
+    return copies[0] if len(copies) == 1 else None
+
+
+def copies_of(device: Any, kind: str, name: str, timeout: float) -> dict[str, Any]:
+    """The copies of a policy or profile that the device has, by name."""
+    if kind not in ("asm/policy", "apm/profile/access"):
+        return {}
+    view = device.load(kind, timeout=timeout)
+    return {key.name: view.observation(key) for key in view.keys()
+            if key.kind == kind and re.fullmatch(re.escape(name) + "_g[0-9a-fA-F]{12}", key.name or "")
+            and view.observation(key).presence == "present"}
+
+
+def refuse_delete_with_copy(device: Any, kind: str, name: str, timeout: float) -> None:
+    """Stop the delete of a policy or profile that has a copy. The delete names only the
+    original, so traffic would keep the copy."""
+    copies = sorted(copies_of(device, kind, name, timeout))
+    if copies:
+        raise Failure(
+            f"The device has {', '.join(copies)}, a copy of {kind} {name} that an earlier change made, and "
+            "traffic can use it. A delete of the original does not remove the copy. First take the copy out "
+            "of each virtual server and LTM policy that names it, and delete the copy. Then run the task again.",
+            changed=False, copies=copies)
+
+
+def refuse_entries_of_copy(device: Any, kind: str, name: str, missing: set[tuple[str, str]], timeout: float) -> None:
+    """Stop the removal of an entry that only a copy has. The original has nothing to
+    remove, so the library would report no change."""
+    if not missing:
+        return
+    for copy, observed in copies_of(device, kind, name, timeout).items():
+        for part_name, part in observed.parts.items():
+            if (part.key.kind, part.key.name or part_name) in missing:
+                raise Failure(
+                    f"{copy} has the entry {part.key.name or part_name}, and {name} does not. Traffic can use "
+                    "the copy, so remove the entry there.", changed=False, copies=[copy])
 
 
 def changes(preview: Any) -> bool:
@@ -820,7 +938,8 @@ class KindModule:
                             if item.get(sub) is not None:
                                 secrets[(option["part"], item["name"], sub_option["field"])] = item[sub]
                         elif sub != "name" and item.get(sub) is not None:
-                            entry[sub_option["field"]] = item[sub]
+                            field = sub_option["field"]
+                            entry[NAME_FIELD if field == "name" else field] = item[sub]
                     entries.append(entry)
                 parts[option["part"]] = entries
                 continue

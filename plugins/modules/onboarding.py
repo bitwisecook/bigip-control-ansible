@@ -105,22 +105,29 @@ options:
 """
 
 EXAMPLES = r"""
+# This task shows what would change. Check mode sends nothing.
 - name: Preview provisioning on a device
   bitwisecook.bigip_control.onboarding:
     provider: "{{ bigip }}"
+    # This engine sets the modules of the device.
     engine: native
     module: ltm
     level: nominal
   check_mode: true
 
+# This task sends one Declarative Onboarding document.
 - name: Apply the approved DO baseline
   bitwisecook.bigip_control.onboarding:
     provider: "{{ bigip }}"
     engine: do
+    # The document can have secrets. Thus it comes from Ansible Vault.
     declaration: "{{ vault_bigip_baseline }}"
+    # Change this name when you change the document.
     document_version: site-east-v3
+    # The library cannot undo each effect of the document. This line accepts that.
     accept_irreversible: true
-    accepted_effects: 3f0c1be27a94d658  # from check mode
+    # This digest comes from check mode. The task stops if the effects are different now.
+    accepted_effects: 3f0c1be27a94d658
 """
 
 RETURN = r"""

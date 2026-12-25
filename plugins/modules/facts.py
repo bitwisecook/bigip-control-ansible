@@ -30,8 +30,10 @@ options:
 """
 
 EXAMPLES = r"""
+# This task only reads. Without a name, it gives each pool that the account can see.
 - name: Read the pools
   bitwisecook.bigip_control.facts:
+    # The kind is the tmsh name with slashes.
     kind: ltm/pool
     provider: "{{ bigip }}"
 """
@@ -67,13 +69,13 @@ def read(params, driver=None):
         view = device.load(
             params["kind"], params.get("name"), timeout=float(provider.get("timeout") or 60)
         )
-        keys = [key for key in view.keys() if key.parent is None and view.get(key) is not None]
+        keys = [key for key in view.keys() if key.parent is None and view.observation(key) is not None]
         claims = device.claims(keys)
     except BigipError as error:
         raise failure(error) from error
     objects = []
     for key, claim in zip(keys, claims):
-        observation = view.get(key)
+        observation = view.observation(key)
         entry = {"kind": key.kind, "name": key.name, "presence": observation.presence}
         if observation.presence == "present":
             entry["fields"] = fields_of(observation)

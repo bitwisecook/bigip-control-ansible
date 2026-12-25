@@ -17,7 +17,8 @@ cd "$work"
     ansible_collections.bitwisecook.bigip_control.tests.unit.test_layers \
     ansible_collections.bitwisecook.bigip_control.tests.unit.test_config_sync \
     ansible_collections.bitwisecook.bigip_control.tests.unit.test_config_sync_group \
-    ansible_collections.bitwisecook.bigip_control.tests.unit.test_workload_stage
+    ansible_collections.bitwisecook.bigip_control.tests.unit.test_workload_stage \
+    ansible_collections.bitwisecook.bigip_control.tests.unit.test_copy
 for playbook in "$here"/tests/playbook/*.yml; do
   ansible-playbook -i localhost, -c local -e "ansible_python_interpreter=$python" \
     -e "journal=$work/journal" "$playbook"

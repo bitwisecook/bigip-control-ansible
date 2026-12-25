@@ -26,10 +26,12 @@ attributes:
 """
 
 EXAMPLES = r"""
+# This task only reads the state of one device group.
 - name: Read the device's view of the edge ConfigSync group
   bitwisecook.bigip_control.config_sync_group:
     provider: "{{ bigip }}"
     group: /Common/edge
+  # Later tasks find the revisions in this variable.
   register: edge_config_sync
 """
 

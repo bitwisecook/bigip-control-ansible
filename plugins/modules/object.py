@@ -62,13 +62,17 @@ options:
 """
 
 EXAMPLES = r"""
+# This task can change an object of each kind that the library knows.
 - name: Set the ratio of a pool member
   bitwisecook.bigip_control.object:
+    # The kind is the tmsh name with slashes.
     kind: ltm/pool
     name: /Common/web
+    # The members are parts of the pool. Only the members in this list change.
     parts:
       ltm/pool/members:
         - name: /Common/web1:80
+          # The member gets this ratio. A second run finds the value and changes nothing.
           ratio: 5
     provider: "{{ bigip }}"
 """

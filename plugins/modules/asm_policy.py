@@ -132,6 +132,74 @@ options:
     description:
     - Learning mode.
     type: str
+  allowed_response_codes:
+    description:
+    - Allowed response status codes. One code on each line. The order has no meaning.
+    type: str
+  custom_xff_headers:
+    description:
+    - Custom XFF headers. One header on each line. The order has no meaning.
+    type: str
+  use_dynamic_session_id_in_url:
+    description:
+    - Dynamic session ID in the URL.
+    type: bool
+  dynamic_session_id_in_url:
+    description:
+    - Regular expression of a dynamic session ID. BIG-IP keeps it only while use-dynamic-session-id-in-url is true.
+    type: str
+  dynamic_session_id_description:
+    description:
+    - Description of the dynamic session ID. BIG-IP keeps it only while use-dynamic-session-id-in-url is true.
+    type: str
+  auto_apply_frequency:
+    description:
+    - 'Automatic apply: frequency.'
+    type: str
+  auto_apply_on_all_days:
+    description:
+    - 'Automatic apply: on all days. BIG-IP keeps it only while auto-apply-frequency is scheduled.'
+    type: bool
+  auto_apply_on_mondays:
+    description:
+    - 'Automatic apply: on Mondays. BIG-IP keeps it only while auto-apply-frequency is scheduled and auto-apply-on-all-days is false.'
+    type: bool
+  auto_apply_on_tuesdays:
+    description:
+    - 'Automatic apply: on Tuesdays. BIG-IP keeps it only while auto-apply-frequency is scheduled and auto-apply-on-all-days is false.'
+    type: bool
+  auto_apply_on_wednesdays:
+    description:
+    - 'Automatic apply: on Wednesdays. BIG-IP keeps it only while auto-apply-frequency is scheduled and auto-apply-on-all-days is false.'
+    type: bool
+  auto_apply_on_thursdays:
+    description:
+    - 'Automatic apply: on Thursdays. BIG-IP keeps it only while auto-apply-frequency is scheduled and auto-apply-on-all-days is false.'
+    type: bool
+  auto_apply_on_fridays:
+    description:
+    - 'Automatic apply: on Fridays. BIG-IP keeps it only while auto-apply-frequency is scheduled and auto-apply-on-all-days is false.'
+    type: bool
+  auto_apply_on_saturdays:
+    description:
+    - 'Automatic apply: on Saturdays. BIG-IP keeps it only while auto-apply-frequency is scheduled and auto-apply-on-all-days is false.'
+    type: bool
+  auto_apply_on_sundays:
+    description:
+    - 'Automatic apply: on Sundays. BIG-IP keeps it only while auto-apply-frequency is scheduled and auto-apply-on-all-days is false.'
+    type: bool
+  auto_apply_at_all_times:
+    description:
+    - 'Automatic apply: at all times. BIG-IP keeps it only while auto-apply-frequency is scheduled.'
+    type: bool
+  auto_apply_start_time:
+    description:
+    - 'Automatic apply: start time, as HH:MM. BIG-IP keeps it only while auto-apply-frequency is scheduled and auto-apply-at-all-times is false.'
+    type: str
+  auto_apply_end_time:
+    description:
+    - 'Automatic apply: end time, as HH:MM. BIG-IP keeps it only while auto-apply-frequency is scheduled and auto-apply-at-all-times is false.'
+    type: str
   minimum_accuracy_for_auto_added_signatures:
     description:
     - Minimum accuracy of signatures that are added automatically.
@@ -180,6 +248,26 @@ options:
     description:
     - 'Data guard: last digits of a social security number to show.'
     type: int
+  data_guard_enforcement_urls:
+    description:
+    - 'Data guard: URLs of the list. One URL on each line. data-guard-enforcement-mode tells what the list does.'
+    type: str
+  data_guard_custom_pattern_list:
+    description:
+    - 'Data guard: custom patterns to protect. One regular expression on each line. BIG-IP keeps it only while data-guard-custom-patterns is true.'
+    type: str
+  data_guard_first_custom_characters_to_expose:
+    description:
+    - 'Data guard: first characters of a custom pattern to show. BIG-IP keeps it only while data-guard-custom-patterns is true.'
+    type: int
+  data_guard_last_custom_characters_to_expose:
+    description:
+    - 'Data guard: last characters of a custom pattern to show. BIG-IP keeps it only while data-guard-custom-patterns is true.'
+    type: int
+  data_guard_exception_pattern_list:
+    description:
+    - 'Data guard: patterns that it does not protect. One regular expression on each line. BIG-IP keeps it only while data-guard-exception-patterns is true.'
+    type: str
   csrf_protection_enabled:
     description:
     - CSRF protection.
@@ -192,6 +280,52 @@ options:
     description:
     - CSRF protection for HTTPS only.
     type: bool
+  login_enforcement_authenticated_urls:
+    description:
+    - 'Login enforcement: URLs that need a login. One URL on each line.'
+    type: str
+  login_enforcement_expiration_time:
+    description:
+    - 'Login enforcement: expiration time, in seconds.'
+    type: int
+  data_guard_file_content_formats:
+    description:
+    - 'Data Guard: file formats. The name of one format on each line. The order has no meaning.'
+    type: str
+  logout_urls:
+    description:
+    - 'Logout pages. One page on each line: the URL, then the text that the request has and the text that it does not have, or -, such as https:/logout bye -. A space in a text is %20. The order has no meaning.'
+    type: str
+  ip_intelligence:
+    description:
+    - IP address intelligence.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+    type: bool
+  ip_intelligence_categories:
+    description:
+    - 'IP address intelligence: categories. One category on each line: its name, then alarm and block as true or false. A space in a name is %20. BIG-IP keeps a category that has no line. The order has no meaning.'
+    type: str
+  redirection_protection:
+    description:
+    - Redirection protection.
+    - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+    type: bool
+  deception_by_attack_type:
+    description:
+    - Deception response pages by attack type.
+    type: bool
+  deception_custom_responses:
+    description:
+    - Custom deception response pages.
+    type: bool
+  deception_server_technology:
+    description:
+    - Server technology of the deception response pages.
+    type: str
+  deception_status_codes:
+    description:
+    - Status codes of the deception response pages. One code on each line. The order has no meaning.
+    type: str
   urls:
     description:
     - URLs.
@@ -232,6 +366,7 @@ options:
         description:
         - Allowed.
         - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        - Only for a new entry. To change it, delete the entry and add it again.
         type: bool
       perform_staging:
         description:
@@ -247,6 +382,126 @@ options:
         - Clickjacking protection.
         - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
         type: bool
+      disallow_file_upload_of_executables:
+        description:
+        - Refuse an upload of an executable file.
+        type: bool
+      mandatory_body:
+        description:
+        - Body is mandatory.
+        type: bool
+      override_methods:
+        description:
+        - Override the methods of the policy.
+        type: bool
+      wildcard_includes_slash:
+        description:
+        - Wildcard matches a slash. Only a wildcard has it.
+        type: bool
+      cors_enforcement_mode:
+        description:
+        - 'HTML5 cross-domain requests: enforcement.'
+        type: str
+      rendering_in_frames:
+        description:
+        - Allow rendering in frames.
+        type: str
+      rendering_in_frames_only_from:
+        description:
+        - Allow rendering in frames of this URL.
+        type: str
+      method_overrides:
+        description:
+        - Overridden methods. One method on each line, with true to allow it, such as DELETE false. The order has no meaning.
+        type: str
+      metachars_check:
+        description:
+        - Check characters on this URL. Only a wildcard has it.
+        type: bool
+      metachar_overrides:
+        description:
+        - Overridden characters. One character on each line, with true to allow it, such as 0x3c true. The order has no meaning.
+        type: str
+      content_profiles:
+        description:
+        - 'Header-based content profiles. One profile on each line: the header, its value, the type, the name of the profile or -, and the decoding of Base64. A space in a value is %20. The last line is the default, such as * * form-data - disabled.'
+        type: str
+      positional_parameters:
+        description:
+        - 'Positional parameters. One parameter on each line: the number of the segment of the URL, and the name. Only a wildcard has it. The order has no meaning.'
+        type: str
+      flows_to_this_url_check:
+        description:
+        - Check flows to this URL. Only an explicit URL has it.
+        type: bool
+      is_entry_point:
+        description:
+        - Entry point.
+        type: bool
+      is_referrer:
+        description:
+        - URL is a referrer.
+        type: bool
+      can_change_domain_cookie:
+        description:
+        - URL can change the domain cookie.
+        type: bool
+      dynamic_flows:
+        description:
+        - 'Dynamic flows. One flow on each line: the prefix, the regular expression and the suffix. A space in a value is %20, and a quote is %22. The order has no meaning.'
+        type: str
+      access_profile:
+        description:
+        - Access profile.
+        type: str
+      cors_allow_origins_mode:
+        description:
+        - 'HTML5 cross-domain requests: change of the allowed origins.'
+        type: str
+      cors_allowed_origins:
+        description:
+        - 'HTML5 cross-domain requests: allowed origins. One origin on each line: the protocol, the name, the port and true for its subdomains, such as https one.example 8443 true. The order has no meaning.'
+        type: str
+      cors_check_allowed_methods:
+        description:
+        - 'HTML5 cross-domain requests: replace the allowed methods.'
+        type: bool
+      cors_allowed_methods:
+        description:
+        - 'HTML5 cross-domain requests: allowed methods. One method on each line. The order has no meaning.'
+        type: str
+      cors_check_allowed_headers:
+        description:
+        - 'HTML5 cross-domain requests: replace the allowed headers.'
+        type: bool
+      cors_allowed_headers:
+        description:
+        - 'HTML5 cross-domain requests: allowed headers. One header on each line. The order has no meaning.'
+        type: str
+      cors_check_exposed_headers:
+        description:
+        - 'HTML5 cross-domain requests: replace the exposed headers.'
+        type: bool
+      cors_exposed_headers:
+        description:
+        - 'HTML5 cross-domain requests: exposed headers. One header on each line. The order has no meaning.'
+        type: str
+      cors_check_credentials:
+        description:
+        - 'HTML5 cross-domain requests: replace the credentials.'
+        type: bool
+      cors_allow_credentials:
+        description:
+        - 'HTML5 cross-domain requests: allow credentials.'
+        type: bool
+      cors_check_maximum_age:
+        description:
+        - 'HTML5 cross-domain requests: replace the maximum age.'
+        type: bool
+      cors_maximum_age:
+        description:
+        - 'HTML5 cross-domain requests: maximum age, in seconds.'
+        type: int
       state:
         description:
         - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
@@ -278,6 +533,11 @@ options:
         - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
         - Only for a new entry. To change it, delete the entry and add it again.
         type: str
+      mandatory:
+        description:
+        - Mandatory. Only an explicit parameter has it.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
       level:
         description:
         - Parameter level.
@@ -657,6 +917,1194 @@ options:
         - present
         - absent
         default: present
+  disallowed_geolocations:
+    description:
+    - Disallowed geolocations. Each country that is not here is allowed.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      country_code:
+        description:
+        - Country code. The ISO code, such as NZ.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  server_technologies:
+    description:
+    - Server technologies.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      server_technology:
+        description:
+        - Server technology.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  xml_profiles:
+    description:
+    - XML profiles.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      name_value:
+        description:
+        - Profile name.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      description:
+        description:
+        - Description.
+        type: str
+      inspect_soap_attachments:
+        description:
+        - Inspect SOAP attachments with antivirus. The GUI shows the profile as protected only when attachments-in-soap-messages is true too.
+        type: bool
+      attachments_in_soap_messages:
+        description:
+        - Allow attachments in SOAP messages.
+        type: bool
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  websocket_urls:
+    description:
+    - WebSocket URLs.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      protocol:
+        description:
+        - Protocol.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      name_value:
+        description:
+        - WebSocket URL.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      type:
+        description:
+        - Type.
+        - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      description:
+        description:
+        - Description.
+        type: str
+      is_allowed:
+        description:
+        - Allowed.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: bool
+      perform_staging:
+        description:
+        - Staging.
+        type: bool
+      attack_signatures_check:
+        description:
+        - Check attack signatures.
+        type: bool
+      check_payload:
+        description:
+        - Check the payload of messages.
+        type: bool
+      allow_text_message:
+        description:
+        - Allow plain text messages.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        type: bool
+      allow_json_message:
+        description:
+        - Allow JSON messages.
+        type: bool
+      allow_binary_message:
+        description:
+        - Allow binary messages.
+        type: bool
+      unsupported_extensions:
+        description:
+        - Action on an extension that is not supported.
+        type: str
+      check_message_frame_max_size:
+        description:
+        - Check the largest size of a message frame.
+        type: bool
+      message_frame_max_size:
+        description:
+        - Largest size of a message frame, in bytes.
+        type: int
+      check_message_frame_max_count:
+        description:
+        - Check the largest number of frames of a message.
+        type: bool
+      message_frame_max_count:
+        description:
+        - Largest number of frames of a message.
+        type: int
+      check_binary_message_max_size:
+        description:
+        - Check the largest size of a binary message. The service gives it only while allow-binary-message is true.
+        type: bool
+      binary_message_max_size:
+        description:
+        - Largest size of a binary message, in bytes. The service gives it only while allow-binary-message is true.
+        type: int
+      wildcard_includes_slash:
+        description:
+        - Wildcard matches a slash. Only a wildcard has it.
+        type: bool
+      cors_enforcement_mode:
+        description:
+        - 'HTML5 cross-domain requests: enforcement.'
+        type: str
+      cors_allowed_origins:
+        description:
+        - 'HTML5 cross-domain requests: allowed origins. One origin on each line: the protocol, the name, the port and true for its subdomains, such as https one.example 8443 true. The order has no meaning.'
+        type: str
+      metachars_check:
+        description:
+        - Check characters on this URL. Only a wildcard has it.
+        type: bool
+      metachar_overrides:
+        description:
+        - Overridden characters. One character on each line, with true to allow it, such as 0x3c true. The order has no meaning.
+        type: str
+      json_profile:
+        description:
+        - JSON profile.
+        type: str
+      plain_text_profile:
+        description:
+        - Plain text profile.
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  login_pages:
+    description:
+    - Login pages.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      url:
+        description:
+        - Login URL. The name of a URL of the policy, such as https:/login.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      authentication_type:
+        description:
+        - Authentication type.
+        type: str
+      username_parameter_name:
+        description:
+        - Username parameter name.
+        type: str
+      password_parameter_name:
+        description:
+        - Password parameter name.
+        type: str
+      username_regex:
+        description:
+        - Regular expression of the username. With one group. BIG-IP uses it only with the authentication type request-body.
+        type: str
+      password_regex:
+        description:
+        - Regular expression of the password. With one group. BIG-IP uses it only with the authentication type request-body.
+        type: str
+      response_contains:
+        description:
+        - 'Access validation: text that the response must have.'
+        type: str
+      response_omits:
+        description:
+        - 'Access validation: text that the response must not have.'
+        type: str
+      response_http_status:
+        description:
+        - 'Access validation: status code that the response must have.'
+        type: str
+      response_http_status_omits:
+        description:
+        - 'Access validation: status codes that the response must not have. One code on each line.'
+        type: str
+      header_contains:
+        description:
+        - 'Access validation: header that the response must have.'
+        type: str
+      header_contains_match_condition:
+        description:
+        - 'Access validation: match of the header that the response must have.'
+        type: str
+      header_omits:
+        description:
+        - 'Access validation: header that the response must not have.'
+        type: str
+      header_omits_match_condition:
+        description:
+        - 'Access validation: match of the header that the response must not have.'
+        type: str
+      cookie_contains:
+        description:
+        - 'Access validation: domain cookie that the response must have.'
+        type: str
+      parameter_contains:
+        description:
+        - 'Access validation: parameter that the page must have.'
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  brute_force_protections:
+    description:
+    - Brute force protection.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      url:
+        description:
+        - Login page. The name of a URL of the policy, such as https:/login, or default.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      for_all_login_pages:
+        description:
+        - Protect all login pages. Only the entry default has it.
+        type: bool
+      same_user_enabled:
+        description:
+        - 'Username: on.'
+        type: bool
+      same_user_action:
+        description:
+        - 'Username: action.'
+        type: str
+      same_user_threshold:
+        description:
+        - 'Username: threshold.'
+        type: int
+      same_device_id_enabled:
+        description:
+        - 'Device ID: on.'
+        type: bool
+      same_device_id_action:
+        description:
+        - 'Device ID: action.'
+        type: str
+      same_device_id_threshold:
+        description:
+        - 'Device ID: threshold.'
+        type: int
+      same_ip_enabled:
+        description:
+        - 'IP address: on.'
+        type: bool
+      same_ip_action:
+        description:
+        - 'IP address: action.'
+        type: str
+      same_ip_threshold:
+        description:
+        - 'IP address: threshold.'
+        type: int
+      client_side_integrity_bypass_enabled:
+        description:
+        - 'Client-side integrity bypass: on.'
+        type: bool
+      client_side_integrity_bypass_action:
+        description:
+        - 'Client-side integrity bypass: action.'
+        type: str
+      client_side_integrity_bypass_threshold:
+        description:
+        - 'Client-side integrity bypass: threshold.'
+        type: int
+      captcha_bypass_enabled:
+        description:
+        - 'CAPTCHA bypass: on.'
+        type: bool
+      captcha_bypass_action:
+        description:
+        - 'CAPTCHA bypass: action.'
+        type: str
+      captcha_bypass_threshold:
+        description:
+        - 'CAPTCHA bypass: threshold.'
+        type: int
+      leaked_credentials_enabled:
+        description:
+        - 'Leaked credentials: on.'
+        type: bool
+      leaked_credentials_action:
+        description:
+        - 'Leaked credentials: action.'
+        type: str
+      distributed_attack_action:
+        description:
+        - 'Distributed attack: action.'
+        type: str
+      detect_distributed_attack:
+        description:
+        - 'Distributed attack: detect a distributed attack.'
+        type: bool
+      failed_login_attempts_rate:
+        description:
+        - 'Distributed attack: failed logins that show an attack.'
+        type: int
+      detect_credential_stuffing:
+        description:
+        - 'Distributed attack: detect credential stuffing.'
+        type: bool
+      credential_stuffing_matches:
+        description:
+        - 'Distributed attack: matches that show credential stuffing.'
+        type: int
+      measurement_period:
+        description:
+        - Measurement period, in seconds.
+        type: int
+      source_based_detection_period:
+        description:
+        - Detection period of a source, in seconds.
+        type: int
+      re_enable_login_after:
+        description:
+        - Time until a login is possible again, in seconds.
+        type: int
+      prevention_duration:
+        description:
+        - Duration of the prevention, in seconds. The service gives this number as text.
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  navigation_parameters:
+    description:
+    - Navigation parameters.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      url:
+        description:
+        - URL. The path of the URL, without the protocol.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      name_value:
+        description:
+        - Navigation parameter.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  flows:
+    description:
+    - Flows.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      from_url:
+        description:
+        - From URL. A URL such as https:/a, or - for an entry point.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      to_url:
+        description:
+        - To URL.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      method:
+        description:
+        - Method.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      allow_query_string:
+        description:
+        - Allow a query string.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        type: bool
+      check_query_string:
+        description:
+        - Check the query string.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        type: bool
+      allow_post_data:
+        description:
+        - Allow POST data.
+        type: bool
+      check_post_data:
+        description:
+        - Check POST data.
+        type: bool
+      frame_index:
+        description:
+        - Frame target.
+        type: int
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  url_parameters:
+    description:
+    - Parameters of a URL.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      url:
+        description:
+        - URL.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      name_value:
+        description:
+        - Parameter name.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      type:
+        description:
+        - Type.
+        - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      mandatory:
+        description:
+        - Mandatory. Only an explicit parameter has it.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      value_type:
+        description:
+        - Parameter value type.
+        type: str
+      parameter_location:
+        description:
+        - Parameter location.
+        - If the task does not give it, the module does not change it. The device uses V(any) when nothing is set.
+        type: str
+      perform_staging:
+        description:
+        - Staging.
+        type: bool
+      sensitive_parameter:
+        description:
+        - Sensitive parameter.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      allow_empty_value:
+        description:
+        - Allow empty value.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        type: bool
+      allow_repeated_parameter_name:
+        description:
+        - Allow repeated occurrences.
+        type: bool
+      attack_signatures_check:
+        description:
+        - Check attack signatures.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        type: bool
+      check_max_value_length:
+        description:
+        - Check maximum length.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      check_metachars:
+        description:
+        - Check characters on this parameter name. Only a wildcard has it.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  flow_parameters:
+    description:
+    - Parameters of a flow.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      from_url:
+        description:
+        - From URL. A URL such as https:/a, or - for an entry point.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      to_url:
+        description:
+        - To URL.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      method:
+        description:
+        - Method.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      name_value:
+        description:
+        - Parameter name.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      type:
+        description:
+        - Type.
+        - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      mandatory:
+        description:
+        - Mandatory. Only an explicit parameter has it.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      value_type:
+        description:
+        - Parameter value type.
+        type: str
+      parameter_location:
+        description:
+        - Parameter location.
+        - If the task does not give it, the module does not change it. The device uses V(any) when nothing is set.
+        type: str
+      perform_staging:
+        description:
+        - Staging.
+        type: bool
+      sensitive_parameter:
+        description:
+        - Sensitive parameter.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      allow_empty_value:
+        description:
+        - Allow empty value.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        type: bool
+      allow_repeated_parameter_name:
+        description:
+        - Allow repeated occurrences.
+        type: bool
+      attack_signatures_check:
+        description:
+        - Check attack signatures.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        type: bool
+      check_max_value_length:
+        description:
+        - Check maximum length.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      check_metachars:
+        description:
+        - Check characters on this parameter name. Only a wildcard has it.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  access_profiles:
+    description:
+    - Access profiles.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      name_value:
+        description:
+        - Profile name.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      type:
+        description:
+        - Type.
+        - If the task does not give it, the module does not change it. The device uses V(jwt) when nothing is set.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      description:
+        description:
+        - Description.
+        type: str
+      location_in:
+        description:
+        - Location of the access token.
+        type: str
+      location_name:
+        description:
+        - Name of the header or the parameter with the access token. BIG-IP takes only authorization for a header.
+        type: str
+      enforce_maximum_length:
+        description:
+        - Enforce the maximum length.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        type: bool
+      maximum_length:
+        description:
+        - Maximum length.
+        type: int
+      enforce_validity_period:
+        description:
+        - Enforce the validity period.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        type: bool
+      verify_digital_signature:
+        description:
+        - Verify the digital signature.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        type: bool
+      key_files:
+        description:
+        - 'Key files. One file on each line: its name, and its content with %20 for a space, %22 for a quote and %0A for a line end. The content is a JSON Web Key Set, in which each key is RSA and has its certificate chain, x5c.'
+        type: str
+      username_extraction:
+        description:
+        - Extract the user name.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        type: bool
+      username_extraction_claim:
+        description:
+        - Claim with the user name.
+        - If the task does not give it, the module does not change it. The device uses V(sub) when nothing is set.
+        type: str
+      username_extraction_mandatory:
+        description:
+        - User name is mandatory.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        type: bool
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  ip_exceptions:
+    description:
+    - IP address exceptions.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      address:
+        description:
+        - IP address.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      mask:
+        description:
+        - Netmask.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      description:
+        description:
+        - Description.
+        type: str
+      block_requests:
+        description:
+        - Block this IP address.
+        - If the task does not give it, the module does not change it. The device uses V(policy-default) when nothing is set.
+        type: str
+      ignore_anomalies:
+        description:
+        - Ignore in anomaly detection.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      ignore_ip_reputation:
+        description:
+        - Ignore the IP address intelligence.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      never_learn_requests:
+        description:
+        - Never learn the traffic.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      never_log_requests:
+        description:
+        - Never log the traffic.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      trusted_by_policy_builder:
+        description:
+        - Policy Builder trusted IP address.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  redirection_domains:
+    description:
+    - Redirection domains.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      name_value:
+        description:
+        - Domain name.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      type:
+        description:
+        - Type.
+        - If the task does not give it, the module does not change it. The device uses V(explicit) when nothing is set.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      include_subdomains:
+        description:
+        - Include subdomains.
+        - If the task does not give it, the module does not change it. The device uses V(false) when nothing is set.
+        type: bool
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  csrf_urls:
+    description:
+    - CSRF URLs.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      method:
+        description:
+        - Method.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      url:
+        description:
+        - URL.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      enforcement_action:
+        description:
+        - Enforcement action.
+        type: str
+      required_parameters:
+        description:
+        - Required parameters.
+        - If the task does not give it, the module does not change it. The device uses V(ignore) when nothing is set.
+        type: str
+      parameters_list:
+        description:
+        - Parameters. One parameter on each line.
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  ssrf_hosts:
+    description:
+    - SSRF hosts.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      host:
+        description:
+        - Host.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      action:
+        description:
+        - Action.
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  webhooks:
+    description:
+    - Webhooks.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      name_value:
+        description:
+        - Name.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      trigger_event:
+        description:
+        - Trigger event.
+        type: str
+      url:
+        description:
+        - URL.
+        type: str
+      content_type:
+        description:
+        - Content type.
+        type: str
+      body:
+        description:
+        - Body.
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  response_pages:
+    description:
+    - Response pages.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      type:
+        description:
+        - Type.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      action:
+        description:
+        - Response type.
+        type: str
+      header:
+        description:
+        - Response headers.
+        type: str
+      content:
+        description:
+        - Response body.
+        type: str
+      redirect_url:
+        description:
+        - Redirect URL.
+        type: str
+      ajax_enabled:
+        description:
+        - AJAX blocking behaviour.
+        type: bool
+      ajax_action:
+        description:
+        - AJAX response.
+        type: str
+      ajax_popup_message:
+        description:
+        - AJAX popup message.
+        type: str
+      ajax_custom_content:
+        description:
+        - AJAX custom response.
+        type: str
+      ajax_redirect_url:
+        description:
+        - AJAX redirect URL.
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  deception_response_pages:
+    description:
+    - Deception response pages.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      status_code:
+        description:
+        - Status code.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      headers:
+        description:
+        - Response headers.
+        type: str
+      body:
+        description:
+        - Response body.
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  microservices:
+    description:
+    - Microservices.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      host_name:
+        description:
+        - Host name.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      host_name_type:
+        description:
+        - Type of the host name.
+        - If the task does not give it, the module does not change it. The device uses V(wildcard) when nothing is set.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      url:
+        description:
+        - URL.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      url_type:
+        description:
+        - Type of the URL.
+        - If the task does not give it, the module does not change it. The device uses V(wildcard) when nothing is set.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      wildcard_includes_slash:
+        description:
+        - Wildcard matches a slash. Only a wildcard URL has it.
+        - If the task does not give it, the module does not change it. The device uses V(true) when nothing is set.
+        type: bool
+      description:
+        description:
+        - Description.
+        type: str
+      enforcement_mode:
+        description:
+        - Enforcement mode.
+        - If the task does not give it, the module does not change it. The device uses V(policy-default) when nothing is set.
+        type: str
+      violation_overrides:
+        description:
+        - 'Overridden violations. One violation on each line: its name, then alarm, block and learn as true or false. The order has no meaning.'
+        type: str
+      evasion_overrides:
+        description:
+        - 'Overridden evasion techniques. One technique on each line: its description, then enabled and learn as true or false, and its limit, or - if it has none. Multiple%20decoding needs its limit, such as maxDecodingPasses=3. A space in a description is %20. The order has no meaning.'
+        type: str
+      http_protocol_overrides:
+        description:
+        - 'Overridden HTTP protocol checks. One check on each line: its description, then enabled and learn as true or false, and its limit, or - if it has none. The checks of a maximum number need maxCookies, maxHeaders or maxParams, such as maxParams=500. A space in a description is %20. The order has no meaning.'
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
+  sections:
+    description:
+    - Inheritance of the sections.
+    type: list
+    elements: dict
+    suboptions:
+      name:
+        description:
+        - The name of the part.
+        type: str
+        required: true
+      type:
+        description:
+        - Section.
+        - Only for a new entry. To change it, delete the entry and add it again.
+        type: str
+      parent_inheritance_status:
+        description:
+        - Inheritance. A parent policy sets it.
+        type: str
+      child_inheritance_status:
+        description:
+        - Inheritance in the child policy. A child policy sets it.
+        type: str
+      comment:
+        description:
+        - Comment. Only a child policy has it.
+        type: str
+      state:
+        description:
+        - V(present) adds the part, or gives it the options of the task. V(absent) deletes it.
+        - A part that the task does not list does not change.
+        type: str
+        choices:
+        - present
+        - absent
+        default: present
 """
 
 EXAMPLES = r"""
@@ -758,6 +2206,29 @@ OPTIONS = {
     "inspect_http_uploads": {"field": "inspect-http-uploads", "type": "bool"},
     "fully_automatic_learning": {"field": "fully-automatic-learning", "type": "bool"},
     "learning_mode": {"field": "learning-mode", "type": "str"},
+    "allowed_response_codes": {"field": "allowed-response-codes", "type": "str"},
+    "custom_xff_headers": {"field": "custom-xff-headers", "type": "str"},
+    "use_dynamic_session_id_in_url": {
+        "field": "use-dynamic-session-id-in-url",
+        "type": "bool",
+    },
+    "dynamic_session_id_in_url": {"field": "dynamic-session-id-in-url", "type": "str"},
+    "dynamic_session_id_description": {
+        "field": "dynamic-session-id-description",
+        "type": "str",
+    },
+    "auto_apply_frequency": {"field": "auto-apply-frequency", "type": "str"},
+    "auto_apply_on_all_days": {"field": "auto-apply-on-all-days", "type": "bool"},
+    "auto_apply_on_mondays": {"field": "auto-apply-on-mondays", "type": "bool"},
+    "auto_apply_on_tuesdays": {"field": "auto-apply-on-tuesdays", "type": "bool"},
+    "auto_apply_on_wednesdays": {"field": "auto-apply-on-wednesdays", "type": "bool"},
+    "auto_apply_on_thursdays": {"field": "auto-apply-on-thursdays", "type": "bool"},
+    "auto_apply_on_fridays": {"field": "auto-apply-on-fridays", "type": "bool"},
+    "auto_apply_on_saturdays": {"field": "auto-apply-on-saturdays", "type": "bool"},
+    "auto_apply_on_sundays": {"field": "auto-apply-on-sundays", "type": "bool"},
+    "auto_apply_at_all_times": {"field": "auto-apply-at-all-times", "type": "bool"},
+    "auto_apply_start_time": {"field": "auto-apply-start-time", "type": "str"},
+    "auto_apply_end_time": {"field": "auto-apply-end-time", "type": "str"},
     "minimum_accuracy_for_auto_added_signatures": {
         "field": "minimum-accuracy-for-auto-added-signatures",
         "type": "str",
@@ -797,9 +2268,66 @@ OPTIONS = {
         "field": "data-guard-last-ssn-digits-to-expose",
         "type": "int",
     },
+    "data_guard_enforcement_urls": {
+        "field": "data-guard-enforcement-urls",
+        "type": "str",
+    },
+    "data_guard_custom_pattern_list": {
+        "field": "data-guard-custom-pattern-list",
+        "type": "str",
+    },
+    "data_guard_first_custom_characters_to_expose": {
+        "field": "data-guard-first-custom-characters-to-expose",
+        "type": "int",
+    },
+    "data_guard_last_custom_characters_to_expose": {
+        "field": "data-guard-last-custom-characters-to-expose",
+        "type": "int",
+    },
+    "data_guard_exception_pattern_list": {
+        "field": "data-guard-exception-pattern-list",
+        "type": "str",
+    },
     "csrf_protection_enabled": {"field": "csrf-protection-enabled", "type": "bool"},
     "csrf_expiration_time": {"field": "csrf-expiration-time", "type": "int"},
     "csrf_ssl_only": {"field": "csrf-ssl-only", "type": "bool"},
+    "login_enforcement_authenticated_urls": {
+        "field": "login-enforcement-authenticated-urls",
+        "type": "str",
+    },
+    "login_enforcement_expiration_time": {
+        "field": "login-enforcement-expiration-time",
+        "type": "int",
+    },
+    "data_guard_file_content_formats": {
+        "field": "data-guard-file-content-formats",
+        "type": "str",
+    },
+    "logout_urls": {"field": "logout-urls", "type": "str"},
+    "ip_intelligence": {
+        "field": "ip-intelligence",
+        "type": "bool",
+        "device_default": "false",
+    },
+    "ip_intelligence_categories": {
+        "field": "ip-intelligence-categories",
+        "type": "str",
+    },
+    "redirection_protection": {
+        "field": "redirection-protection",
+        "type": "bool",
+        "device_default": "false",
+    },
+    "deception_by_attack_type": {"field": "deception-by-attack-type", "type": "bool"},
+    "deception_custom_responses": {
+        "field": "deception-custom-responses",
+        "type": "bool",
+    },
+    "deception_server_technology": {
+        "field": "deception-server-technology",
+        "type": "str",
+    },
+    "deception_status_codes": {"field": "deception-status-codes", "type": "str"},
     "urls": {
         "field": "urls",
         "type": "list",
@@ -821,6 +2349,7 @@ OPTIONS = {
                 "field": "is-allowed",
                 "type": "bool",
                 "device_default": "true",
+                "replace_only": True,
             },
             "perform_staging": {"field": "perform-staging", "type": "bool"},
             "attack_signatures_check": {
@@ -833,6 +2362,72 @@ OPTIONS = {
                 "type": "bool",
                 "device_default": "false",
             },
+            "disallow_file_upload_of_executables": {
+                "field": "disallow-file-upload-of-executables",
+                "type": "bool",
+            },
+            "mandatory_body": {"field": "mandatory-body", "type": "bool"},
+            "override_methods": {"field": "override-methods", "type": "bool"},
+            "wildcard_includes_slash": {
+                "field": "wildcard-includes-slash",
+                "type": "bool",
+            },
+            "cors_enforcement_mode": {"field": "cors-enforcement-mode", "type": "str"},
+            "rendering_in_frames": {"field": "rendering-in-frames", "type": "str"},
+            "rendering_in_frames_only_from": {
+                "field": "rendering-in-frames-only-from",
+                "type": "str",
+            },
+            "method_overrides": {"field": "method-overrides", "type": "str"},
+            "metachars_check": {"field": "metachars-check", "type": "bool"},
+            "metachar_overrides": {"field": "metachar-overrides", "type": "str"},
+            "content_profiles": {"field": "content-profiles", "type": "str"},
+            "positional_parameters": {"field": "positional-parameters", "type": "str"},
+            "flows_to_this_url_check": {
+                "field": "flows-to-this-url-check",
+                "type": "bool",
+            },
+            "is_entry_point": {"field": "is-entry-point", "type": "bool"},
+            "is_referrer": {"field": "is-referrer", "type": "bool"},
+            "can_change_domain_cookie": {
+                "field": "can-change-domain-cookie",
+                "type": "bool",
+            },
+            "dynamic_flows": {"field": "dynamic-flows", "type": "str"},
+            "access_profile": {"field": "access-profile", "type": "str"},
+            "cors_allow_origins_mode": {
+                "field": "cors-allow-origins-mode",
+                "type": "str",
+            },
+            "cors_allowed_origins": {"field": "cors-allowed-origins", "type": "str"},
+            "cors_check_allowed_methods": {
+                "field": "cors-check-allowed-methods",
+                "type": "bool",
+            },
+            "cors_allowed_methods": {"field": "cors-allowed-methods", "type": "str"},
+            "cors_check_allowed_headers": {
+                "field": "cors-check-allowed-headers",
+                "type": "bool",
+            },
+            "cors_allowed_headers": {"field": "cors-allowed-headers", "type": "str"},
+            "cors_check_exposed_headers": {
+                "field": "cors-check-exposed-headers",
+                "type": "bool",
+            },
+            "cors_exposed_headers": {"field": "cors-exposed-headers", "type": "str"},
+            "cors_check_credentials": {
+                "field": "cors-check-credentials",
+                "type": "bool",
+            },
+            "cors_allow_credentials": {
+                "field": "cors-allow-credentials",
+                "type": "bool",
+            },
+            "cors_check_maximum_age": {
+                "field": "cors-check-maximum-age",
+                "type": "bool",
+            },
+            "cors_maximum_age": {"field": "cors-maximum-age", "type": "int"},
         },
     },
     "parameters": {
@@ -848,6 +2443,11 @@ OPTIONS = {
                 "type": "str",
                 "device_default": "explicit",
                 "replace_only": True,
+            },
+            "mandatory": {
+                "field": "mandatory",
+                "type": "bool",
+                "device_default": "false",
             },
             "level": {
                 "field": "level",
@@ -1081,6 +2681,655 @@ OPTIONS = {
                 "type": "bool",
                 "device_default": "false",
             },
+        },
+    },
+    "disallowed_geolocations": {
+        "field": "disallowed-geolocations",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/disallowed-geolocation",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "country_code": {
+                "field": "country-code",
+                "type": "str",
+                "replace_only": True,
+            },
+        },
+    },
+    "server_technologies": {
+        "field": "server-technologies",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/server-technology",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "server_technology": {
+                "field": "server-technology",
+                "type": "str",
+                "replace_only": True,
+            },
+        },
+    },
+    "xml_profiles": {
+        "field": "xml-profiles",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/xml-profile",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+            "description": {"field": "description", "type": "str"},
+            "inspect_soap_attachments": {
+                "field": "inspect-soap-attachments",
+                "type": "bool",
+            },
+            "attachments_in_soap_messages": {
+                "field": "attachments-in-soap-messages",
+                "type": "bool",
+            },
+        },
+    },
+    "websocket_urls": {
+        "field": "websocket-urls",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/websocket-url",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "protocol": {"field": "protocol", "type": "str", "replace_only": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+            "type": {
+                "field": "type",
+                "type": "str",
+                "device_default": "explicit",
+                "replace_only": True,
+            },
+            "description": {"field": "description", "type": "str"},
+            "is_allowed": {
+                "field": "is-allowed",
+                "type": "bool",
+                "device_default": "true",
+                "replace_only": True,
+            },
+            "perform_staging": {"field": "perform-staging", "type": "bool"},
+            "attack_signatures_check": {
+                "field": "attack-signatures-check",
+                "type": "bool",
+            },
+            "check_payload": {"field": "check-payload", "type": "bool"},
+            "allow_text_message": {
+                "field": "allow-text-message",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "allow_json_message": {"field": "allow-json-message", "type": "bool"},
+            "allow_binary_message": {"field": "allow-binary-message", "type": "bool"},
+            "unsupported_extensions": {
+                "field": "unsupported-extensions",
+                "type": "str",
+            },
+            "check_message_frame_max_size": {
+                "field": "check-message-frame-max-size",
+                "type": "bool",
+            },
+            "message_frame_max_size": {
+                "field": "message-frame-max-size",
+                "type": "int",
+            },
+            "check_message_frame_max_count": {
+                "field": "check-message-frame-max-count",
+                "type": "bool",
+            },
+            "message_frame_max_count": {
+                "field": "message-frame-max-count",
+                "type": "int",
+            },
+            "check_binary_message_max_size": {
+                "field": "check-binary-message-max-size",
+                "type": "bool",
+            },
+            "binary_message_max_size": {
+                "field": "binary-message-max-size",
+                "type": "int",
+            },
+            "wildcard_includes_slash": {
+                "field": "wildcard-includes-slash",
+                "type": "bool",
+            },
+            "cors_enforcement_mode": {"field": "cors-enforcement-mode", "type": "str"},
+            "cors_allowed_origins": {"field": "cors-allowed-origins", "type": "str"},
+            "metachars_check": {"field": "metachars-check", "type": "bool"},
+            "metachar_overrides": {"field": "metachar-overrides", "type": "str"},
+            "json_profile": {"field": "json-profile", "type": "str"},
+            "plain_text_profile": {"field": "plain-text-profile", "type": "str"},
+        },
+    },
+    "login_pages": {
+        "field": "login-pages",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/login-page",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "url": {"field": "url", "type": "str", "replace_only": True},
+            "authentication_type": {"field": "authentication-type", "type": "str"},
+            "username_parameter_name": {
+                "field": "username-parameter-name",
+                "type": "str",
+            },
+            "password_parameter_name": {
+                "field": "password-parameter-name",
+                "type": "str",
+            },
+            "username_regex": {"field": "username-regex", "type": "str"},
+            "password_regex": {"field": "password-regex", "type": "str"},
+            "response_contains": {"field": "response-contains", "type": "str"},
+            "response_omits": {"field": "response-omits", "type": "str"},
+            "response_http_status": {"field": "response-http-status", "type": "str"},
+            "response_http_status_omits": {
+                "field": "response-http-status-omits",
+                "type": "str",
+            },
+            "header_contains": {"field": "header-contains", "type": "str"},
+            "header_contains_match_condition": {
+                "field": "header-contains-match-condition",
+                "type": "str",
+            },
+            "header_omits": {"field": "header-omits", "type": "str"},
+            "header_omits_match_condition": {
+                "field": "header-omits-match-condition",
+                "type": "str",
+            },
+            "cookie_contains": {"field": "cookie-contains", "type": "str"},
+            "parameter_contains": {"field": "parameter-contains", "type": "str"},
+        },
+    },
+    "brute_force_protections": {
+        "field": "brute-force-protections",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/brute-force",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "url": {"field": "url", "type": "str", "replace_only": True},
+            "for_all_login_pages": {"field": "for-all-login-pages", "type": "bool"},
+            "same_user_enabled": {"field": "same-user-enabled", "type": "bool"},
+            "same_user_action": {"field": "same-user-action", "type": "str"},
+            "same_user_threshold": {"field": "same-user-threshold", "type": "int"},
+            "same_device_id_enabled": {
+                "field": "same-device-id-enabled",
+                "type": "bool",
+            },
+            "same_device_id_action": {"field": "same-device-id-action", "type": "str"},
+            "same_device_id_threshold": {
+                "field": "same-device-id-threshold",
+                "type": "int",
+            },
+            "same_ip_enabled": {"field": "same-ip-enabled", "type": "bool"},
+            "same_ip_action": {"field": "same-ip-action", "type": "str"},
+            "same_ip_threshold": {"field": "same-ip-threshold", "type": "int"},
+            "client_side_integrity_bypass_enabled": {
+                "field": "client-side-integrity-bypass-enabled",
+                "type": "bool",
+            },
+            "client_side_integrity_bypass_action": {
+                "field": "client-side-integrity-bypass-action",
+                "type": "str",
+            },
+            "client_side_integrity_bypass_threshold": {
+                "field": "client-side-integrity-bypass-threshold",
+                "type": "int",
+            },
+            "captcha_bypass_enabled": {
+                "field": "captcha-bypass-enabled",
+                "type": "bool",
+            },
+            "captcha_bypass_action": {"field": "captcha-bypass-action", "type": "str"},
+            "captcha_bypass_threshold": {
+                "field": "captcha-bypass-threshold",
+                "type": "int",
+            },
+            "leaked_credentials_enabled": {
+                "field": "leaked-credentials-enabled",
+                "type": "bool",
+            },
+            "leaked_credentials_action": {
+                "field": "leaked-credentials-action",
+                "type": "str",
+            },
+            "distributed_attack_action": {
+                "field": "distributed-attack-action",
+                "type": "str",
+            },
+            "detect_distributed_attack": {
+                "field": "detect-distributed-attack",
+                "type": "bool",
+            },
+            "failed_login_attempts_rate": {
+                "field": "failed-login-attempts-rate",
+                "type": "int",
+            },
+            "detect_credential_stuffing": {
+                "field": "detect-credential-stuffing",
+                "type": "bool",
+            },
+            "credential_stuffing_matches": {
+                "field": "credential-stuffing-matches",
+                "type": "int",
+            },
+            "measurement_period": {"field": "measurement-period", "type": "int"},
+            "source_based_detection_period": {
+                "field": "source-based-detection-period",
+                "type": "int",
+            },
+            "re_enable_login_after": {"field": "re-enable-login-after", "type": "int"},
+            "prevention_duration": {"field": "prevention-duration", "type": "str"},
+        },
+    },
+    "navigation_parameters": {
+        "field": "navigation-parameters",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/navigation-parameter",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "url": {"field": "url", "type": "str", "replace_only": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+        },
+    },
+    "flows": {
+        "field": "flows",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/flow",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "from_url": {"field": "from-url", "type": "str", "replace_only": True},
+            "to_url": {"field": "to-url", "type": "str", "replace_only": True},
+            "method": {"field": "method", "type": "str", "replace_only": True},
+            "allow_query_string": {
+                "field": "allow-query-string",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "check_query_string": {
+                "field": "check-query-string",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "allow_post_data": {"field": "allow-post-data", "type": "bool"},
+            "check_post_data": {"field": "check-post-data", "type": "bool"},
+            "frame_index": {"field": "frame-index", "type": "int"},
+        },
+    },
+    "url_parameters": {
+        "field": "url-parameters",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/url-parameter",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "url": {"field": "url", "type": "str", "replace_only": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+            "type": {
+                "field": "type",
+                "type": "str",
+                "device_default": "explicit",
+                "replace_only": True,
+            },
+            "mandatory": {
+                "field": "mandatory",
+                "type": "bool",
+                "device_default": "false",
+            },
+            "value_type": {"field": "value-type", "type": "str"},
+            "parameter_location": {
+                "field": "parameter-location",
+                "type": "str",
+                "device_default": "any",
+            },
+            "perform_staging": {"field": "perform-staging", "type": "bool"},
+            "sensitive_parameter": {
+                "field": "sensitive-parameter",
+                "type": "bool",
+                "device_default": "false",
+            },
+            "allow_empty_value": {
+                "field": "allow-empty-value",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "allow_repeated_parameter_name": {
+                "field": "allow-repeated-parameter-name",
+                "type": "bool",
+            },
+            "attack_signatures_check": {
+                "field": "attack-signatures-check",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "check_max_value_length": {
+                "field": "check-max-value-length",
+                "type": "bool",
+                "device_default": "false",
+            },
+            "check_metachars": {
+                "field": "check-metachars",
+                "type": "bool",
+                "device_default": "false",
+            },
+        },
+    },
+    "flow_parameters": {
+        "field": "flow-parameters",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/flow-parameter",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "from_url": {"field": "from-url", "type": "str", "replace_only": True},
+            "to_url": {"field": "to-url", "type": "str", "replace_only": True},
+            "method": {"field": "method", "type": "str", "replace_only": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+            "type": {
+                "field": "type",
+                "type": "str",
+                "device_default": "explicit",
+                "replace_only": True,
+            },
+            "mandatory": {
+                "field": "mandatory",
+                "type": "bool",
+                "device_default": "false",
+            },
+            "value_type": {"field": "value-type", "type": "str"},
+            "parameter_location": {
+                "field": "parameter-location",
+                "type": "str",
+                "device_default": "any",
+            },
+            "perform_staging": {"field": "perform-staging", "type": "bool"},
+            "sensitive_parameter": {
+                "field": "sensitive-parameter",
+                "type": "bool",
+                "device_default": "false",
+            },
+            "allow_empty_value": {
+                "field": "allow-empty-value",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "allow_repeated_parameter_name": {
+                "field": "allow-repeated-parameter-name",
+                "type": "bool",
+            },
+            "attack_signatures_check": {
+                "field": "attack-signatures-check",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "check_max_value_length": {
+                "field": "check-max-value-length",
+                "type": "bool",
+                "device_default": "false",
+            },
+            "check_metachars": {
+                "field": "check-metachars",
+                "type": "bool",
+                "device_default": "false",
+            },
+        },
+    },
+    "access_profiles": {
+        "field": "access-profiles",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/access-profile",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+            "type": {
+                "field": "type",
+                "type": "str",
+                "device_default": "jwt",
+                "replace_only": True,
+            },
+            "description": {"field": "description", "type": "str"},
+            "location_in": {"field": "location-in", "type": "str"},
+            "location_name": {"field": "location-name", "type": "str"},
+            "enforce_maximum_length": {
+                "field": "enforce-maximum-length",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "maximum_length": {"field": "maximum-length", "type": "int"},
+            "enforce_validity_period": {
+                "field": "enforce-validity-period",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "verify_digital_signature": {
+                "field": "verify-digital-signature",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "key_files": {"field": "key-files", "type": "str"},
+            "username_extraction": {
+                "field": "username-extraction",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "username_extraction_claim": {
+                "field": "username-extraction-claim",
+                "type": "str",
+                "device_default": "sub",
+            },
+            "username_extraction_mandatory": {
+                "field": "username-extraction-mandatory",
+                "type": "bool",
+                "device_default": "true",
+            },
+        },
+    },
+    "ip_exceptions": {
+        "field": "ip-exceptions",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/ip-exception",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "address": {"field": "address", "type": "str", "replace_only": True},
+            "mask": {"field": "mask", "type": "str", "replace_only": True},
+            "description": {"field": "description", "type": "str"},
+            "block_requests": {
+                "field": "block-requests",
+                "type": "str",
+                "device_default": "policy-default",
+            },
+            "ignore_anomalies": {
+                "field": "ignore-anomalies",
+                "type": "bool",
+                "device_default": "false",
+            },
+            "ignore_ip_reputation": {
+                "field": "ignore-ip-reputation",
+                "type": "bool",
+                "device_default": "false",
+            },
+            "never_learn_requests": {
+                "field": "never-learn-requests",
+                "type": "bool",
+                "device_default": "false",
+            },
+            "never_log_requests": {
+                "field": "never-log-requests",
+                "type": "bool",
+                "device_default": "false",
+            },
+            "trusted_by_policy_builder": {
+                "field": "trusted-by-policy-builder",
+                "type": "bool",
+                "device_default": "false",
+            },
+        },
+    },
+    "redirection_domains": {
+        "field": "redirection-domains",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/redirection-domain",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+            "type": {
+                "field": "type",
+                "type": "str",
+                "device_default": "explicit",
+                "replace_only": True,
+            },
+            "include_subdomains": {
+                "field": "include-subdomains",
+                "type": "bool",
+                "device_default": "false",
+            },
+        },
+    },
+    "csrf_urls": {
+        "field": "csrf-urls",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/csrf-url",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "method": {"field": "method", "type": "str", "replace_only": True},
+            "url": {"field": "url", "type": "str", "replace_only": True},
+            "enforcement_action": {"field": "enforcement-action", "type": "str"},
+            "required_parameters": {
+                "field": "required-parameters",
+                "type": "str",
+                "device_default": "ignore",
+            },
+            "parameters_list": {"field": "parameters-list", "type": "str"},
+        },
+    },
+    "ssrf_hosts": {
+        "field": "ssrf-hosts",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/ssrf-host",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "host": {"field": "host", "type": "str", "replace_only": True},
+            "action": {"field": "action", "type": "str"},
+        },
+    },
+    "webhooks": {
+        "field": "webhooks",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/webhook",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "name_value": {"field": "name", "type": "str", "replace_only": True},
+            "trigger_event": {"field": "trigger-event", "type": "str"},
+            "url": {"field": "url", "type": "str"},
+            "content_type": {"field": "content-type", "type": "str"},
+            "body": {"field": "body", "type": "str"},
+        },
+    },
+    "response_pages": {
+        "field": "response-pages",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/response-page",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "type": {"field": "type", "type": "str", "replace_only": True},
+            "action": {"field": "action", "type": "str"},
+            "header": {"field": "header", "type": "str"},
+            "content": {"field": "content", "type": "str"},
+            "redirect_url": {"field": "redirect-url", "type": "str"},
+            "ajax_enabled": {"field": "ajax-enabled", "type": "bool"},
+            "ajax_action": {"field": "ajax-action", "type": "str"},
+            "ajax_popup_message": {"field": "ajax-popup-message", "type": "str"},
+            "ajax_custom_content": {"field": "ajax-custom-content", "type": "str"},
+            "ajax_redirect_url": {"field": "ajax-redirect-url", "type": "str"},
+        },
+    },
+    "deception_response_pages": {
+        "field": "deception-response-pages",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/deception-response-page",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "status_code": {
+                "field": "status-code",
+                "type": "str",
+                "replace_only": True,
+            },
+            "headers": {"field": "headers", "type": "str"},
+            "body": {"field": "body", "type": "str"},
+        },
+    },
+    "microservices": {
+        "field": "microservices",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/microservice",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "host_name": {"field": "host-name", "type": "str", "replace_only": True},
+            "host_name_type": {
+                "field": "host-name-type",
+                "type": "str",
+                "device_default": "wildcard",
+                "replace_only": True,
+            },
+            "url": {"field": "url", "type": "str", "replace_only": True},
+            "url_type": {
+                "field": "url-type",
+                "type": "str",
+                "device_default": "wildcard",
+                "replace_only": True,
+            },
+            "wildcard_includes_slash": {
+                "field": "wildcard-includes-slash",
+                "type": "bool",
+                "device_default": "true",
+            },
+            "description": {"field": "description", "type": "str"},
+            "enforcement_mode": {
+                "field": "enforcement-mode",
+                "type": "str",
+                "device_default": "policy-default",
+            },
+            "violation_overrides": {"field": "violation-overrides", "type": "str"},
+            "evasion_overrides": {"field": "evasion-overrides", "type": "str"},
+            "http_protocol_overrides": {
+                "field": "http-protocol-overrides",
+                "type": "str",
+            },
+        },
+    },
+    "sections": {
+        "field": "sections",
+        "type": "list",
+        "elements": "dict",
+        "part": "asm/policy/section",
+        "options": {
+            "name": {"field": None, "type": "str", "required": True},
+            "type": {"field": "type", "type": "str", "replace_only": True},
+            "parent_inheritance_status": {
+                "field": "parent-inheritance-status",
+                "type": "str",
+            },
+            "child_inheritance_status": {
+                "field": "child-inheritance-status",
+                "type": "str",
+            },
+            "comment": {"field": "comment", "type": "str"},
         },
     },
 }

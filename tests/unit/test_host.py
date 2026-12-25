@@ -581,5 +581,42 @@ class SecretTest(unittest.TestCase):
                     self.assertNotIn(SECRET.encode(), path.read_bytes())
 
 
+
+class SecretReadTest(unittest.TestCase):
+    """No read shows a secret of the device. The raw reads have the fields that the library
+    does not decode, so they hide each secret field by its name."""
+
+    VALUE = "FIXTURE-SECRET"
+    LDAP = ("/mgmt/tm/auth/ldap/{resource-id}", "auth/ldap", "/Common/system-auth",
+            {"name": "system-auth", "fullPath": "/Common/system-auth", "bindPw": VALUE, "bindDn": "cn=reader"})
+    CLOUD = ("/mgmt/tm/sys/global-settings", "sys/global-settings", None,
+             {"kind": "tm:sys:global-settings:global-settingsstate", "awsSecretKey": VALUE, "hostname": "a.example"})
+    SNMP = ("/mgmt/tm/sys/snmp", "sys/snmp", None,
+            {"kind": "tm:sys:snmp:snmpstate", "sysContact": "ops", "communitiesReference": {
+                "isSubcollection": True, "items": [{"name": "c1", "fullPath": "c1", "communityName": VALUE}]}})
+
+    def test_no_read_shows_a_secret(self) -> None:
+        for route, kind, name, body in (self.LDAP, self.CLOUD, self.SNMP):
+            driver = replay()
+            target = route.replace("{resource-id}", "~Common~system-auth")
+            driver.replies[target] = body
+            parameters = ["~Common~system-auth"] if name else []
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as journal:
+                for result in (facts.read(params(journal, kind=kind, name=name), driver),
+                               rest_read.read(params(journal, route=route, parameters=parameters), driver)):
+                    self.assertNotIn(self.VALUE, json.dumps(result, default=str))
+            self.assertIn(host.HIDDEN, json.dumps(result))
+
+    def test_the_text_of_tmsh_hides_a_secret_and_keeps_the_rest(self) -> None:
+        text = ("auth ldap system-auth {\n    bind-dn cn=reader\n    bind-pw \"FIXTURE-SECRET 1\"\n}\n"
+                "sys snmp {\n    communities {\n        c1 { community FIXTURE-SECRET }\n    }\n}\n"
+                "net routing bgp x {\n    community 65000:1\n    auth-key none\n}\n")
+        with tempfile.TemporaryDirectory() as journal:
+            result = tmsh_read.read(params(journal, component="/"), Shell(text))
+        self.assertNotIn(self.VALUE, json.dumps(result))
+        for kept in ("bind-dn cn=reader", "community 65000:1", "auth-key none"):
+            self.assertIn(kept, result["text"])
+
+
 if __name__ == "__main__":
     unittest.main()

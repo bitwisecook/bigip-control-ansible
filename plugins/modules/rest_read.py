@@ -7,7 +7,8 @@ DOCUMENTATION = r"""
 module: rest_read
 short_description: "Read one iControl REST route of a BIG-IP"
 description:
-  - "Sends one GET of a route that the catalogue knows, through the driver of the provider, and gives the answer as the device sent it."
+  - "Sends one GET of a route that the catalogue knows, through the driver of the provider, and gives the answer of the device."
+  - "The result has the text (hidden) in place of the value of a secret field, such as a password or an SNMP community."
   - "The library encodes the request target from the route template and its parameters. A route that the catalogue does not know fails before a send."
   - "The module reads only. No module writes through a driver: a write goes through the modules of each kind."
 version_added: "0.1.0"
@@ -44,12 +45,17 @@ options:
 """
 
 EXAMPLES = r"""
+# This task sends one GET. It changes nothing on the device.
 - name: Read a pool with its members
   bitwisecook.bigip_control.rest_read:
+    # The route is the path from the REST catalogue, with its parameters in braces.
     route: /mgmt/tm/ltm/pool/{resource-id}
+    # A slash in a name is a tilde in a REST path.
     parameters: [~Common~web]
+    # With this query, the reply has the members too.
     query: {expandSubcollections: true}
     provider: "{{ bigip }}"
+  # Later tasks find the reply in this variable.
   register: pool
 """
 
@@ -78,6 +84,7 @@ from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host imp
     Failure,
     driver_of,
     failure,
+    hide_secrets,
 )
 
 
@@ -101,7 +108,7 @@ def read(params, driver=None):
         raise Failure(f"The read of {target} failed: {error}", target=target) from error
     result = {"changed": False, "status": answer.status, "target": target}
     try:
-        result["json"] = json.loads(answer.content or b"null")
+        result["json"] = hide_secrets(target, json.loads(answer.content or b"null"))
     except ValueError:
         result["content"] = answer.content.decode("utf-8", "replace")
     if answer.status not in (params.get("status_code") or [200]):

@@ -9,6 +9,7 @@ short_description: "Read one tmsh component of a BIG-IP"
 description:
   - "Runs one tmsh read, such as C(list ltm pool /Common/web), through the driver of the provider, and gives the text and the objects in it."
   - "The library makes the command from the options, so the module cannot run a command that changes the device."
+  - "The result has the text (hidden) in place of the value of a secret field, such as a password or an SNMP community."
   - "The module reads only. No module writes through a driver."
 version_added: "0.1.0"
 author:
@@ -56,6 +57,7 @@ options:
 """
 
 EXAMPLES = r"""
+# This task runs `tmsh list ltm pool /Common/web`. It changes nothing on the device.
 - name: List a pool
   bitwisecook.bigip_control.tmsh_read:
     component: ltm pool
@@ -84,10 +86,13 @@ from ansible.module_utils.basic import AnsibleModule
 
 from ansible_collections.bitwisecook.bigip_control.plugins.module_utils.host import (
     HAS_LIBRARY,
+    HIDDEN,
     PROVIDER,
     Failure,
     driver_of,
     failure,
+    hide_tmsh_secrets,
+    is_secret_field,
 )
 
 
@@ -110,12 +115,15 @@ def read(params, driver=None):
     except BigipError as error:
         raise failure(error) from error
     entries = None if output.entries is None else [
-        {"header": entry.header, "name": entry.name, "body": entry.body,
-         "settings": [list(pair) for pair in entry.settings]}
+        {"header": entry.header, "name": entry.name,
+         "body": hide_tmsh_secrets(f"{query.component} {entry.header}", entry.body),
+         "settings": [[name, HIDDEN if value not in ("", "none") and is_secret_field(
+             f"{query.component} {entry.header}", name) else hide_tmsh_secrets(
+                 f"{query.component} {entry.header}", value)] for name, value in entry.settings]}
         for entry in output.entries]
     # Ansible returns warnings of its own under this name, so the module gives them as
     # tmsh_warnings and adds them to the warnings of the task.
-    return {"changed": False, "text": output.text, "tmsh_warnings": list(output.warnings),
+    return {"changed": False, "text": hide_tmsh_secrets(query.component, output.text), "tmsh_warnings": list(output.warnings),
             "options": list(output.options), "entries": entries}
 
 

@@ -4,7 +4,7 @@
 """The catalogue of the generated modules."""
 
 #: The digest of the catalogue that the modules come from.
-CATALOGUE = "sha256:f7506bdae6115f16bdf1f17d553864a713d6e374585165810ac9cf42480f261e"
+CATALOGUE = "sha256:2a4f0dbb16095d3cdffbc67347b9805d54e3c46f7ccb7e7329fe2257990a440d"
 
 #: The kind of each module.
 MODULES = {
@@ -12,6 +12,8 @@ MODULES = {
     "apm_policy_policy_item": "apm/policy/policy-item",
     "apm_profile_access": "apm/profile/access",
     "asm_policy": "asm/policy",
+    "asm_signature_sets": "asm/signature-sets",
+    "asm_signatures": "asm/signatures",
     "cli_script": "cli/script",
     "gtm_rule": "gtm/rule",
     "ltm_cipher_group": "ltm/cipher/group",
@@ -20,7 +22,16 @@ MODULES = {
     "ltm_node": "ltm/node",
     "ltm_pool": "ltm/pool",
     "ltm_profile_client_ssl": "ltm/profile/client-ssl",
+    "ltm_profile_fastl4": "ltm/profile/fastl4",
+    "ltm_profile_http": "ltm/profile/http",
+    "ltm_profile_http_compression": "ltm/profile/http-compression",
+    "ltm_profile_http2": "ltm/profile/http2",
+    "ltm_profile_one_connect": "ltm/profile/one-connect",
     "ltm_profile_server_ssl": "ltm/profile/server-ssl",
+    "ltm_profile_stream": "ltm/profile/stream",
+    "ltm_profile_tcp": "ltm/profile/tcp",
+    "ltm_profile_udp": "ltm/profile/udp",
+    "ltm_profile_web_acceleration": "ltm/profile/web-acceleration",
     "ltm_rule": "ltm/rule",
     "ltm_virtual": "ltm/virtual",
     "net_tunnels_tunnel": "net/tunnels/tunnel",

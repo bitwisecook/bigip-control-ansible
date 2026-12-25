@@ -285,7 +285,7 @@ options:
         required: true
       context:
         description:
-        - context.
+        - Side of the connection.
         - If the task does not give it, the module does not change it. The device uses V(all) when nothing is set.
         type: str
       state:

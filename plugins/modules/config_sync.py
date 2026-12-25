@@ -90,15 +90,21 @@ requirements:
 """
 
 EXAMPLES = r"""
+# This task pushes the configuration of one device to the others in its group.
 - name: Push the reviewed edge group revision
   bitwisecook.bigip_control.config_sync:
     group: /Common/edge
+    # The configuration of this device goes to the other devices.
     writer: edge_a
+    # The same request ID always means the same push. A new release needs a new ID.
     request_id: "edge-release-{{ release }}"
+    # The push stops if one of these two revisions is not on the device.
     previous: "{{ prior_revision }}"
     expected: "{{ writer_revision }}"
+    # Give the management address of each device in the group.
     peers: "{{ edge_management_endpoints }}"
     journal: "{{ bigip_journal }}"
+    # A device that receives the push can also save it. This line accepts that.
     accept_receiving_save: true
 """
 

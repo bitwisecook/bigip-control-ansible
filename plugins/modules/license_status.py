@@ -20,9 +20,11 @@ attributes:
 """
 
 EXAMPLES = r"""
+# This task only reads. It changes nothing on the device.
 - name: Read the running licence status
   bitwisecook.bigip_control.license_status:
     provider: "{{ bigip }}"
+  # Later tasks find the result in this variable.
   register: licence
 """
 

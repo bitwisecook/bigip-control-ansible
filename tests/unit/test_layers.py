@@ -97,7 +97,7 @@ class MaskTest(unittest.TestCase):
 
     @unittest.skipUnless(SYNTHETIC, "the wheel of a release refuses this preview")
     def test_the_library_keeps_the_values_of_a_declaration_out_of_the_result(self) -> None:
-        values = [f"fixture-value-{number}" for number in range(4)]
+        values = [*(f"fixture-value-{number}" for number in range(3)), "192.0.2.53"]
         declaration = {**DECLARATION, "Common": {
             "class": "Tenant", "license": {"class": "License", "regKey": values[0]},
             "admin": {"class": "User", "userType": "regular", "password": values[1], "shell": values[2]},
@@ -304,6 +304,7 @@ class LayersTest(unittest.TestCase):
 
     def test_iapps_lx_lifecycle_uses_observed_state(self):
         block_id = "9ec8ded9-3d05-4822-92df-ae6b104a1854"
+        template_id = "91f50c46-cbc2-45cc-a086-e9ef9383eb3e"
         path = "/mgmt/shared/iapp/blocks/" + block_id
 
         class LXExchange(Exchange):
@@ -316,6 +317,9 @@ class LayersTest(unittest.TestCase):
                         "id": block_id, "name": "shop", "state": "UNBOUND", "generation": 9,
                         "inputProperties": [{"id": "password", "value": "fixture-protected-input"}],
                     }
+                elif endpoint == ("GET", "/mgmt/shared/iapp/blocks/" + template_id):
+                    result = {"id": template_id, "name": "template", "state": "TEMPLATE", "generation": 9,
+                              "inputProperties": []}
                 elif endpoint == ("GET", "/mgmt/shared/iapp/blocks"):
                     result = {"totalItems": 0, "items": []}
                 elif endpoint == ("GET", "/mgmt/tm/sys/version"):
@@ -340,7 +344,7 @@ class LayersTest(unittest.TestCase):
                     self.assertNotIn("fixture-protected-input", json.dumps(result))
 
             inputs["iapps_lx"] = {"action": "create", "creation": {
-                "name": "new-workload", "template_id": "91f50c46-cbc2-45cc-a086-e9ef9383eb3e",
+                "name": "new-workload", "template_id": template_id,
                 "generation": 9, "inputs_version": "r1", "inputs": {"password": "fixture-protected-input"},
             }}
             result = previewed(self, workload, inputs, exchange)

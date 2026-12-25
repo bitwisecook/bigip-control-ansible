@@ -39,9 +39,11 @@ With a record:
 - the push of `config_sync` to a device group
 - `workload`: `native` for the object kinds of the list, `iapp` and `iapps_lx`
 - LTM: nodes, pools and members, HTTP and TCP monitors, HTTP and SSL profiles,
-  virtual servers and their profiles, iRules, policies and cipher rules
+  virtual servers and their profiles, iRules, policies, cipher rules and cipher groups
+- the certificate entries of a client SSL profile
+- `tmsh` scripts, and WAF signatures and signature sets
 - in a workload document also: the LTM policies of a virtual server, the rules of an LTM
-  policy, and the records of an internal data group
+  policy, and internal data groups with their records
 - DNS iRules, the entries of a DNS server, of an A pool and of an A wide IP, tunnels
   and ZoneRunner objects
 - a change, but no create, of an access profile, an access policy or its items, and
@@ -50,29 +52,34 @@ With a record:
 Without a record, so refused for now:
 
 - `onboarding`: `do`
-- a certificate entry and a passphrase of an SSL profile
-- a new firewall policy, external data groups and cipher groups
-- the removal of the data of a data group record. A record without data can get data
+- a passphrase of an SSL profile
+- a new firewall policy and external data groups
 
 `catalogue/capabilities.toml` of the SDK has the full list.
 
 ## Example
 
 ```yaml
+# The library talks to the BIG-IP over HTTPS. Thus the play runs on this computer.
 - hosts: localhost
   gather_facts: false
   vars:
+    # These values tell each task how to reach the device.
     bigip:
       server: bigip.example.net
       user: "{{ bigip_user }}"
       password: "{{ bigip_password }}"
+      # The library records each change in this folder. Keep the folder between runs.
       journal: /var/lib/bigip-control/journal
   tasks:
+    # This task changes one member of a pool that exists.
     - name: Set the ratio of a pool member
       bitwisecook.bigip_control.ltm_pool:
         name: /Common/web
         members:
+          # Only this member changes. Each other member keeps its values.
           - name: /Common/web1:80
+            # The member gets this ratio. A second run finds the value and changes nothing.
             ratio: 5
         provider: "{{ bigip }}"
 ```
@@ -88,7 +95,9 @@ authority has the authority key identifier extension.
 
 ```yaml
 bigip:
+  # The certificate of the device must have this name.
   server: bigip.example.net
+  # Only the authorities in this file are trusted.
   ca_file: /etc/ssl/company-ca.pem
 ```
 
@@ -111,9 +120,11 @@ Use the read-only module to see the running device's licensed version, platform,
 end date and service-check date. Fields the device does not report are null.
 
 ```yaml
+# This task only reads. It changes nothing on the device.
 - name: Read the running licence status
   bitwisecook.bigip_control.license_status:
     provider: "{{ bigip }}"
+  # Later tasks find the result in this variable.
   register: licence
 ```
 
@@ -124,10 +135,12 @@ revisions from an individual management endpoint. Read each peer
 independently when checking convergence.
 
 ```yaml
+# This task only reads the state of one device group.
 - name: Read the device's view of the edge ConfigSync group
   bitwisecook.bigip_control.config_sync_group:
     provider: "{{ bigip_connection }}"
     group: /Common/edge
+  # The next example uses values from this result.
   register: edge_config_sync
 ```
 
@@ -139,15 +152,21 @@ task. For other tasks managing those peers, set `provider.authority` to
 the matching ConfigSync authority and use that journal.
 
 ```yaml
+# This task pushes the configuration of one device to the others in its group.
 - name: Deliver the reviewed edge revision
   bitwisecook.bigip_control.config_sync:
     group: /Common/edge
+    # The configuration of this device goes to the other devices.
     writer: edge_a
+    # The same request ID always means the same push. A new release needs a new ID.
     request_id: "edge-{{ release }}"
+    # The push stops if one of these two revisions is not on the device.
     previous: "{{ prior_revision }}"
     expected: "{{ writer_revision }}"
+    # Give the management address of each device in the group.
     peers: "{{ edge_management_endpoints }}"
     journal: "{{ bigip_journal }}"
+    # A device that receives the push can also save it. This line accepts that.
     accept_receiving_save: true
 ```
 
@@ -156,13 +175,18 @@ password over verified HTTPS. Supply the two passwords from Ansible Vault
 and keep the same version and journal when recovering the task.
 
 ```yaml
+# Use this task one time, for a password that the device calls expired.
 - name: Replace the expired management password
   bitwisecook.bigip_control.onboarding:
     provider: "{{ bigip }}"
+    # This engine signs in with the old password and sets the new one.
     engine: first_contact
+    # Keep both passwords in Ansible Vault. The first is the expired one.
     bootstrap_password: "{{ vault_bigip_bootstrap_password }}"
     replacement_password: "{{ vault_bigip_replacement_password }}"
+    # Change this name when you change the two passwords.
     password_version: site-east-bootstrap-v1
+    # The library cannot give the old password back. This line accepts that.
     accept_irreversible: true
 ```
 
@@ -224,12 +248,16 @@ Use the onboarding module with `engine: extension` and an exact RPM identity
 without its `.rpm` suffix.
 
 ```yaml
+# The RPM file must already be in the downloads folder of the device.
 - name: Install the staged worker extension
   bitwisecook.bigip_control.onboarding:
     provider: "{{ bigip }}"
+    # This engine installs, upgrades or removes an extension package.
     engine: extension
     package_action: install
+    # Give the full name of the package, without `.rpm`.
     package_name: example-worker-1.2.0-0001.noarch
+    # The library cannot undo the installation. This line accepts that.
     accept_irreversible: true
 ```
 
@@ -252,13 +280,18 @@ tasks that manage its devices. Its release and stage names identify an
 immutable request once the journal records it.
 
 ```yaml
+# This task applies one workload to two devices, as one stage.
 - name: Deploy checkout to the edge authorities
   bitwisecook.bigip_control.workload_stage:
+    # The release and the stage name this change. Use a new name for a new change.
     release: "{{ checkout_release }}"
     stage: edge
     document: "{{ checkout_workload }}"
+    # The document names two roles. This line gives each role a device.
     placement: {primary: east-a, secondary: west-a}
+    # Give the management address and the account of each device.
     peers: "{{ checkout_management_endpoints }}"
+    # If the run stops, the same task continues from this journal.
     journal: "{{ bigip_journal }}"
 ```
 
@@ -283,11 +316,15 @@ Use the workload module with an explicit owner and a JSON declaration. The
 declaration supplies the application path from its partition and name.
 
 ```yaml
+# This task sends one application document to the Declarative API of the device.
 - name: Deploy the shop application
   bitwisecook.bigip_control.workload:
     provider: "{{ bigip }}"
+    # This engine uses the Declarative API.
     engine: declared
+    # Only a task with the same owner can change this application later.
     owner: payments
+    # The document gives the partition and the name of the application.
     document: "{{ lookup('file', 'shop.json') }}"
 ```
 
@@ -302,17 +339,23 @@ Use the workload module with `engine: iapp` and the exact installed template
 generation. The protected parameters can come from Ansible Vault.
 
 ```yaml
+# This task makes one iApp service from a template that is on the device.
 - name: Create the shop iApp
   bitwisecook.bigip_control.workload:
     provider: "{{ bigip }}"
     engine: iapp
+    # Only a task with the same owner can change this service later.
     owner: payments
+    # The library cannot undo each effect of the template. This line accepts that.
     accept_irreversible: true
     iapp:
       name: /Common/shop
       template: /Common/web
+      # The task stops if the template is not at the generation that you reviewed.
       generation: 5
+      # Change this name when you change the parameters.
       parameters_version: r1
+      # The parameters can have secrets. Thus they come from Ansible Vault.
       parameters: "{{ vault_shop_parameters }}"
 ```
 
@@ -332,14 +375,18 @@ Use the workload module with `engine: iapps_lx` to plan a lifecycle action
 for an existing block.
 
 ```yaml
+# This task activates a block that exists and is not active.
 - name: Activate the shop block
   bitwisecook.bigip_control.workload:
     provider: "{{ bigip }}"
     engine: iapps_lx
     owner: payments
+    # The library cannot undo the work of the block. This line accepts that.
     accept_irreversible: true
     iapps_lx:
+      # This is the ID of the block on the device.
       block_id: 9ec8ded9-3d05-4822-92df-ae6b104a1854
+      # The other actions are `deactivate` and `delete`.
       action: activate
 ```
 
@@ -351,6 +398,7 @@ To create an unbound block, set `action: create` and supply the
 reviewed template and its protected inputs.
 
 ```yaml
+# This task makes a new block from an iApps LX template.
 - name: Create the shop block
   bitwisecook.bigip_control.workload:
     provider: "{{ bigip }}"
@@ -360,11 +408,16 @@ reviewed template and its protected inputs.
     iapps_lx:
       action: create
       creation:
+        # This is the name of the new block.
         name: shop
+        # The task stops if the template is not at the generation that you reviewed.
         template_id: 91f50c46-cbc2-45cc-a086-e9ef9383eb3e
         generation: 6
+        # Change this name when you change the inputs.
         inputs_version: r1
+        # The inputs can have secrets. Thus they come from Ansible Vault.
         inputs: "{{ vault_shop_lx_inputs }}"
+  # The result has the ID of the new block.
   register: shop_creation
 ```
 
@@ -379,30 +432,42 @@ restart during its update. Use a new immutable version when inputs change.
 
 ## WAF policies on a pair
 
-**Known limit:** if the device group of the pair has `asm-sync` enabled, do not use
-the module `asm_policy` or a workload to change a WAF policy that serves traffic.
-The task reports success, but the change is lost on the second unit without a warning.
+**Known limit:** the library refuses to change a WAF policy that serves traffic if a device
+group of the pair has `asm-sync` enabled. The preview and check mode then have the error
+`bigip.copy.synchronised`, or `bigip.copy.sync-unread` if the library cannot read the setting.
 
-The library changes such a policy through a copy, and the LTM policy then names the
-copy. The run ends as committed, and both units read back correctly. Some seconds later
-BIG-IP replaces the WAF configuration of the second unit, and the copy there gets the
-values of a new policy: it blocks, with learning on. After a failover, that unit can
-block requests that your policy permits. The preview and check mode do not show this.
-
+The library changes such a policy through a copy. With `asm-sync` enabled, BIG-IP later
+replaces the copy on the second unit with a new policy, which can block requests that your
+policy permits. Keep `asm-sync` disabled for as long as traffic uses a copy.
 `asm-sync` is disabled by default. This command shows the value for each device group:
 
 ```text
+# This command only reads. It shows `asm-sync` for each device group.
 tmsh list cm device-group asm-sync
 ```
 
 With `asm-sync` disabled, the lab changed the policy on both units with one workload
-stage, and each unit served the new policy after a failover. A later SDK version will
-refuse the change if `asm-sync` is enabled.
+stage, and each unit served the new policy after a failover.
 
-The rule of the LTM policy names the copy after each such change, on a single device too.
-If a workload document sets the `actions` of that rule, write the new name there before
-you apply the document again. With the old name, traffic goes back to the old WAF policy.
-The preview shows this change of `actions`, but does not stop it.
+## Copies that take the place of a policy
+
+A change of a WAF policy or an Access policy that serves traffic can go through a copy. The
+library copies the policy, changes the copy, and gives it the traffic in one step. The copy has
+the name of the original and a suffix, such as `/Common/shop_g0123456789ab`. The original stays
+on the device without a change.
+
+With the original name in your files:
+
+- The same task again changes nothing, because the library compares it with the copy.
+- An LTM policy rule or a virtual server that names the original keeps the copy. The task warns
+  with `bigip.copy.kept` if the library made that choice.
+- If you remove the Access profile from the `profiles` of a virtual server, the copy is removed from it.
+- The next change of the policy fails with `bigip.copy.superseded`, and the error names the copy. Give the task
+  the name of the copy, and the change goes to the policy that traffic uses.
+
+A task with `state: absent` for an original that has a copy fails, and the error names the copy. A delete of
+the original would leave the copy in use. First take the copy out of each virtual server and LTM
+policy that names it, and delete the copy.
 
 ## External data groups
 
@@ -425,10 +490,13 @@ and an entry that is there gets the values of the task. With `absent`, the entry
 is deleted. An entry that the task does not list does not change.
 
 ```yaml
+# This task changes one member and deletes one. Each other member stays as it is.
 - bitwisecook.bigip_control.ltm_pool:
     name: /Common/web
     members:
+      # This member gets the ratio 5. If it is not there, the task adds it.
       - {name: "/Common/web1:80", ratio: 5}
+      # This member is deleted.
       - {name: "/Common/web2:80", state: absent}
     provider: "{{ bigip }}"
 ```
@@ -463,14 +531,19 @@ A secret option, such as the `passphrase` of a client SSL profile or of one of
 its certificate entries, needs `secret_version`:
 
 ```yaml
+# This task gives a client SSL profile a certificate and its key.
 - bitwisecook.bigip_control.ltm_profile_client_ssl:
     name: /Shop/web
     cert_key_chain:
       - name: rsa
+        # The certificate and the key must already be on the device.
         cert: /Shop/web.crt
         key: /Shop/web.key
+        # Keep the passphrase of the key in Ansible Vault.
         passphrase: "{{ web_key_passphrase }}"
+    # The library cannot read a passphrase back. Change this name to send a new one.
     secret_version: "2026-07"
+    # The library cannot give an earlier passphrase back. This line accepts that.
     accept_irreversible: true
 ```
 
@@ -481,8 +554,17 @@ this version. The preview, the result and the journal have the version and never
 the secret. A change of a secret has no inverse, so it needs
 `accept_irreversible`.
 
-No device check has qualified a passphrase or a certificate entry yet, so the library
-refuses this example for now.
+No device check has qualified a passphrase yet, so the library refuses this example for now.
+Without `passphrase`, the library permits it.
+
+No module shows a secret that is on the device. `facts` gives such a field without its value.
+`rest_read` and `tmsh_read` put the text `(hidden)` in place of the value. They find the field
+by its name, so they cannot hide a secret in free text, such as a description or an iRule.
+
+**Files of earlier SDK versions:** before SDK v4 the library did not know that some fields are
+secrets, such as SNMP communities, bind passwords, and access and API keys. Thus a journal,
+a log or a saved preview of an earlier version can have their values. Protect or
+delete these files. If other people could read them, change the secrets on the device.
 
 ## DNS objects
 
@@ -491,15 +573,21 @@ with their plain fields, in a native document of the workload module:
 
 ```yaml
 document: |
+  # This is the version of the document format.
   version: 1
   application: checkout-dns
+  # Only a workload with the same owner can change these objects later.
   owner: payments
   components:
+    # The pool has the addresses for the answers.
     answers:
       kind: gtm/pool/a
+      # The placement of the task gives this role a device.
       role: dns
       name: /Common/checkout
+      # A client can keep an answer for 30 seconds.
       spec: {ttl: 30}
+    # The wide IP is the name that clients ask for.
     site:
       kind: gtm/wideip/a
       role: dns
@@ -515,12 +603,15 @@ of a DNS server, the members of a DNS pool and the pools of a wide IP. Use the
 `absent_parts` delete them.
 
 ```yaml
+# This task moves a wide IP from one pool to another.
 - bitwisecook.bigip_control.object:
     kind: gtm/wideip/a
     name: /Common/www.example.com
+    # The wide IP gets this pool.
     parts:
       gtm/wideip/a/pools:
         - name: /Common/checkout
+    # The wide IP loses this pool. The pool itself stays on the device.
     absent_parts:
       gtm/wideip/a/pools: [/Common/old]
     provider: "{{ bigip }}"
@@ -533,8 +624,11 @@ Python 3.11 or later. `sdk.rev` is the revision of bigip-control-rs that this
 collection is tested with. Build its wheel, then install it:
 
 ```bash
+# Get the SDK revision that `sdk.rev` names.
 tools/sdk.sh fetch
+# Build the Python wheel from that revision.
 tools/sdk.sh build
+# Install the wheel for the Python that Ansible uses.
 python3 -m pip install build/release/*.whl
 ```
 
@@ -543,6 +637,7 @@ python3 -m pip install build/release/*.whl
 ## Tests
 
 ```bash
+# Run the unit tests and the playbooks. They need no device.
 tests/run-playbook.sh
 ```
 
@@ -551,6 +646,7 @@ tests/run-playbook.sh
 The previews and the recovery of unqualified writes need the [synthetic capabilities](tests/fixtures/capability/README.md).
 
 ```bash
+# Make the generated files again and compare them with the files here.
 BIGIP_CONTROL_GENERATE=../bigip-control-rs/target/debug/bigip-control-generate tests/check-generated.sh
 ```
 

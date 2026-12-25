@@ -115,13 +115,18 @@ requirements:
 """
 
 EXAMPLES = r"""
+# This task applies one workload to two devices, as one stage.
 - name: Switch the checkout workload in reviewed authority order
   bitwisecook.bigip_control.workload_stage:
+    # The release and the stage name this change. Use a new name for a new change.
     release: "{{ checkout_release }}"
     stage: edge
     document: "{{ checkout_workload }}"
+    # The document names two roles. This line gives each role a device.
     placement: {primary: east-a, secondary: west-a}
+    # Give the management address and the account of each device.
     peers: "{{ checkout_management_endpoints }}"
+    # If the run stops, the same task continues from this journal.
     journal: "{{ bigip_journal }}"
 """
 
