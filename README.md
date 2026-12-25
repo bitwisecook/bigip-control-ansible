@@ -487,7 +487,11 @@ capability record for external data groups, so it refuses the first and the last
 A list such as the `members` of a pool names the entries that the task changes.
 Each entry has a `state`. With `present`, the default, a missing entry is added,
 and an entry that is there gets the values of the task. With `absent`, the entry
-is deleted. An entry that the task does not list does not change.
+is deleted. An entry that the task does not list does not change. Thus an empty list, such as
+`members: []`, changes no entry, and the task gives a warning.
+
+The name of an entry in `urls` or `websocket_urls` of a WAF policy starts with the protocol, such as
+`http:/index.html` or `wss:/chat`. The task fails before the first write if it does not.
 
 ```yaml
 # This task changes one member and deletes one. Each other member stays as it is.

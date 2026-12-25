@@ -578,6 +578,7 @@ def converge(
     *,
     absent: dict[str, list[str]] | None = None,
     secrets: dict[tuple[str, ...], str] | None = None,
+    collections: dict[str, str] | None = None,
     check: bool,
     driver: Exchange | None = None,
 ) -> dict[str, Any]:
@@ -588,7 +589,8 @@ def converge(
     ``secrets`` has each secret that the task gives, by its field, or by the part kind, the
     name of the part and its field. The library gets a token for it, and never the value.
     ``absent`` has, for each part kind, the names of the parts to delete. A part that neither
-    of them names does not change.
+    of them names does not change. ``collections`` has the field of the object that has the parts
+    of a kind, such as ``urls`` for ``asm/policy/url``, where the kind does not end with it.
     """
     absent = absent or {}
     for part_kind, names in absent.items():
@@ -596,6 +598,11 @@ def converge(
         if both:
             raise Failure(f"The task both adds and deletes {part_kind} {', '.join(sorted(both))}.",
                           changed=False)
+    for part_kind in {**parts, **absent}:
+        for name in [*absent.get(part_kind, []), *(entry["name"] for entry in parts.get(part_kind, []))]:
+            check_entry_name(part_kind, name)
+    empty = sorted(part_kind.rsplit("/", 1)[-1] for part_kind, entries in parts.items()
+                   if not entries and part_kind not in absent)
     provider = params["provider"]
     secrets = secrets or {}
     version = params.get("secret_version")
@@ -635,6 +642,14 @@ def converge(
             refuse_delete_with_copy(device, kind, params["name"], timeout)
         existing = {(part.key.kind, part.key.name or name)
                     for name, part in before.parts.items()} if present else set()
+        # The library gives a part the name of its field, a slash and its own name.
+        fields_of_parts = {part.key.kind: name.removesuffix("/" + part.key.name)
+                           for name, part in (before.parts.items() if present else ())
+                           if part.key.name and name.endswith("/" + part.key.name)}
+
+        def collection(part_kind: str) -> str:
+            return fields_of_parts.get(part_kind) or (collections or {}).get(part_kind) or part_kind.rsplit("/", 1)[-1]
+
         if present:
             refuse_entries_of_copy(device, kind, params["name"], {
                 (part_kind, name) for part_kind, names in absent.items() for name in names} - existing, timeout)
@@ -656,7 +671,7 @@ def converge(
             # A part that is there gets each field that the task gives, through the path of
             # its object; a part that is not there is added.
             for part_kind, entries in parts.items():
-                field = part_kind.rsplit("/", 1)[-1]
+                field = collection(part_kind)
                 for entry in entries:
                     fields = {"name" if k == NAME_FIELD else k: v for k, v in entry.items() if k != "name"}
                     if (part_kind, entry["name"]) in existing:
@@ -672,7 +687,7 @@ def converge(
                     if (part_kind, name) in existing:
                         tx.delete(key.part(part_kind, name))
             for token, where in tokens.items():
-                path = [where[0].rsplit("/", 1)[-1], *where[1:]] if len(where) > 1 else list(where)
+                path = [collection(where[0]), *where[1:]] if len(where) > 1 else list(where)
                 tx.secret(key, path, SecretToken(token, version=version))
         owner = provider.get("owner")
         draft = device.transaction(owner=owner)
@@ -685,6 +700,10 @@ def converge(
             "diff": diff(before, preview),
         }
         show_preview(preview, result)
+        for part_kind in empty:
+            result.setdefault("warnings", []).append(
+                f"The list of {part_kind} entries is empty, so the task changes no entry. To delete an entry, "
+                "give its name with state: absent.")
         for (_part, name), copy in sorted(attached.items()):
             result.setdefault("warnings", []).append(
                 f"{params['name']} has {copy}, the copy of {name} that traffic uses. The task applies to the copy.")
@@ -697,7 +716,7 @@ def converge(
         request = next_request(adaptor, tasks, task, preview.digest)
         if request is None:
             return converge(params, kind, desired, parts, absent=absent, secrets=secrets,
-                            check=check, driver=driver)
+                            collections=collections, check=check, driver=driver)
         tx = device.transaction(request_id=request, owner=owner,
                                 audit=provider.get("audit") or "on-recovery")
         edits(tx)
@@ -768,6 +787,22 @@ def hide_tmsh_secrets(component: str, text: str) -> str:
 #: The key of an entry for the catalogue field ``name``, because ``name`` is the entry itself.
 #: A WAF URL is such an entry: ``https:/login`` has the field ``name`` with ``/login``.
 NAME_FIELD = "name-value"
+
+
+#: The start of the name of a URL entry of a WAF policy. The device refuses another
+#: form only after the library has started to write.
+URL_NAMES = {
+    "asm/policy/url": (re.compile(r"https?:."), "http:/index.html or https:/index.html"),
+    "asm/policy/websocket-url": (re.compile(r"wss?:."), "ws:/chat or wss:/chat"),
+}
+
+
+def check_entry_name(part_kind: str, name: str) -> None:
+    """Stop a task that names a URL entry without its protocol."""
+    form, example = URL_NAMES.get(part_kind, (None, ""))
+    if form and not form.match(name):
+        raise Failure(f"The name of the {part_kind} entry {name!r} needs the protocol before the URL, "
+                      f"such as {example}.", changed=False)
 
 
 def copy_of(part_kind: str, name: str, existing: set[tuple[str, str]]) -> str | None:
@@ -956,6 +991,8 @@ class KindModule:
         desired, parts, absent, secrets = self.desired(module.params)
         try:
             result = converge(module.params, self.kind, desired, parts, absent=absent, secrets=secrets,
+                              collections={option["part"]: option["field"] for option in self.options.values()
+                                           if "options" in option},
                               check=module.check_mode)
         except Failure as error:
             module.fail_json(**warn(module, error.result))

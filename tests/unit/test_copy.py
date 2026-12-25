@@ -139,6 +139,26 @@ class WafCopyTest(unittest.TestCase):
         for desired, parts in [({"description": "after"}, {}), ({}, {"asm/policy/url": [url]})]:
             self.assertFalse(self.run_task(desired, parts=parts)["changed"])
 
+    def test_an_entry_of_the_original_is_compared_with_the_copy(self) -> None:
+        same = {"asm/policy/url": [{"name": "https:/one", "description": ""}]}
+        self.assertFalse(self.run_task({}, parts=same)["changed"])
+        with self.assertRaises(host.Failure) as failure:
+            self.run_task({}, parts={"asm/policy/url": [{"name": "https:/one", "description": "new"}]})
+        self.assertEqual(failure.exception.result["code"], "bigip.copy.superseded")
+
+    def test_an_empty_list_changes_no_entry_and_says_so(self) -> None:
+        result = self.run_task({}, parts={"asm/policy/url": []})
+        self.assertFalse(result["changed"])
+        self.assertIn("state: absent", result["warnings"][0])
+        absent = self.run_task({}, parts={"asm/policy/url": []}, absent={"asm/policy/url": ["https:/none"]})
+        self.assertNotIn("warnings", absent)
+
+    def test_a_url_needs_its_protocol(self) -> None:
+        for given in ({"parts": {"asm/policy/url": [{"name": "/two"}]}}, {"absent": {"asm/policy/url": ["/two"]}}):
+            with self.assertRaises(host.Failure) as failure:
+                self.run_task({}, **given)
+            self.assertIn("http:/index.html", failure.exception.result["msg"])
+
     def test_a_change_that_the_copy_does_not_have_names_the_copy(self) -> None:
         with self.assertRaises(host.Failure) as other:
             self.run_task({"description": "third"})
