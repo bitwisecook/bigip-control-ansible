@@ -11,6 +11,12 @@ An Ansible collection for BIG-IP, on the Python binding of
 - A module for each kind that the library manages, such as `ltm_pool`, has typed options. The
   generator of bigip-control writes these modules from the catalogue. Do not edit them.
 
+## Collection releases
+
+Push a version tag that matches the version in `galaxy.yml`. After the
+Ansible test matrix passes, CI publishes the collection archive and its
+SHA-256 checksum to GitHub Releases.
+
 ## Behaviour
 
 - A module sends a change only through the one write path of the library: it reads, previews,
